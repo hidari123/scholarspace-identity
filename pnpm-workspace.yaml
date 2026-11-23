@@ -1,0 +1,31 @@
+# 鈿狅笍 **鐙珛浠撶殑 pnpm workspace 閰嶇疆** 鈥斺€?# 涓庝富浠擄紙scholarspace锛変繚鎸佷竴鑷淬€?#
+# 鈿狅笍 **鏈枃浠跺彧褰卞搷鏈粨** 鈥斺€?涓嶄細鏀瑰姩鍏ㄥ眬 pnpm 閰嶇疆锛?#    涔熶笉褰卞搷涓讳粨鎴栧叾浠栧瓙浠撱€?
+packages:
+  - 'libs/*'
+  - 'ui'
+allowBuilds:
+  core-js: true
+  esbuild: true
+
+# 鈿狅笍 **蹇呴』鐢?hoisted linker** 鈥斺€?# Windows 榛樿绂佹鍒涘缓 symlink锛堣绠＄悊鍛樻潈闄愶級锛?# pnpm 榛樿鐨?isolated linker 浼氭姤 `ERR_PNPM_SYMLINK_FAILED`銆?# hoisted 鐢?junction锛屼笉闇€瑕佺鐞嗗憳鏉冮檺銆?nodeLinker: hoisted
+
+# 鈿狅笍 **涓嶈璁?pnpm 鑷繁绠¤嚜宸?* 鈥斺€?# `packageManager` 瀛楁瀛樺湪鏃讹紝pnpm 12 榛樿锛坄pmOnFail: download`锛変細鎶?pnpm
+# 褰撴垚渚濊禆瑁呰繘 node_modules锛岃€屼笖鏄?*鎵€鏈夊钩鍙?*鐨勪簩杩涘埗
+# 锛坅ndroid / darwin / linux / win32 ...锛夛紝瀹炴祴浼氭媺 1.7 GB 鐒跺悗鍗′綇銆?#
+# `pmOnFail: ignore` = 涓嶆鏌ョ増鏈€佷笉涓嬭浇锛岃寮€鍙戣€呰嚜宸辫 pnpm銆?# 锛坧npm 12 宸茬Щ闄?`managePackageManagerVersions`锛岀敤瀹冧細鎶ラ厤缃笉璁ゃ€傦級
+pmOnFail: ignore
+
+# 鈿狅笍 **璧?npmmirror** 鈥斺€?# 瀹炴祴浠?registry.npmjs.org 鎷?38 MB 鐨勪簩杩涘埗鍖咃紙@biomejs/cli-win32-x64锛?# 瑕?44 绉掞紝鑰屼笖**涓€?TLS 鏂祦鐩存帴澶辫触**锛圗CONNRESET / ETIMEDOUT锛夛紱
+# npmmirror 鍚屾牱鐨勬枃浠?**3.5 绉?*銆?# ⚠️ **供应链策略：拒绝 24 小时内发布的包** ——
+# pnpm 12 默认开启（minimumReleaseAge）。
+#
+# ⚠️ **为什么保留它** ——
+#    刚发布的包是供应链攻击的高发窗口。
+#    24 小时足够让恶意包被发现、被撤下。
+#
+# ⚠️ **为什么要显式写出来** ——
+#    不写的话，各仓行为取决于 pnpm 版本 —— 升级 pnpm 就可能突然装不上。
+#    显式写 = 行为确定。
+minimumReleaseAge: 1440
+
+registry: https://registry.npmmirror.com/
