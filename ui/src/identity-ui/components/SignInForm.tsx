@@ -7,7 +7,16 @@
  *   · **文案从 i18n 来** —— 用 `useTranslate()`，不硬编码
  */
 
-import { Alert, Button, Divider, Form, Input, Space, Tabs, useTranslate } from '@scholarspace/ui';
+import {
+  Alert,
+  Button,
+  AntdDivider as Divider,
+  Form,
+  AntdInput as Input,
+  Space,
+  Tabs,
+  useTranslate,
+} from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import { type SignInFormValues, type SignInMethod, validateSignInForm } from '../validation';

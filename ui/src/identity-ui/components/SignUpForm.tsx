@@ -18,7 +18,7 @@ import {
   Alert,
   Button,
   Form,
-  Input,
+  AntdInput as Input,
   Space,
   Steps,
   Typography,
