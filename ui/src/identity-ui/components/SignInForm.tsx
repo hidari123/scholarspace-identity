@@ -1,5 +1,5 @@
 /**
- * 登录表单 —— 邮箱密码 / 短信 / 第三方三种方式。
+ * 登录表单 —— 邮箱密码 / 短信 / 通行密钥 / 第三方。
  *
  * ⚠️ 设计原则：
  *   · **组件不含业务逻辑** —— 校验规则在 `validation.ts`（纯函数，可测）
@@ -7,11 +7,14 @@
  *   · **文案从 i18n 来** —— 用 `useTranslate()`，不硬编码
  */
 
+'use client';
 import {
   Alert,
   Button,
+  Checkbox,
   AntdDivider as Divider,
   Form,
+  IconUser,
   AntdInput as Input,
   Space,
   Tabs,
@@ -20,6 +23,7 @@ import {
 import { useCallback, useState } from 'react';
 
 import { type SignInFormValues, type SignInMethod, validateSignInForm } from '../validation';
+import { type SocialButtonItem, SocialButtons } from './SocialButtons';
 
 export interface SignInFormProps {
   /**
@@ -33,23 +37,43 @@ export interface SignInFormProps {
   onSwitchToSignUp?: () => void;
   /** 第三方登录回调（method → 跳转或弹窗）。 */
   onThirdParty?: (method: 'wechat' | 'google' | 'github') => void;
+  /** 通行密钥登录回调。 */
+  onPasskey?: (() => void) | undefined;
   /** 初始方式。 */
   defaultMethod?: SignInMethod;
   /** 加载中。 */
   loading?: boolean;
+  /**
+   * 是否显示「在此设备上保持登录」。
+   *
+   * ⚠️ **默认 true** —— 学术场景一天登录多次，减少摩擦。
+   */
+  showRememberMe?: boolean;
+  /** 「保持登录」的默认值。 */
+  rememberMeDefault?: boolean;
 }
 
+/**
+ * 登录表单。
+ *
+ * @param props the component props
+ * @returns the sign-in form markup
+ */
 export function SignInForm({
   onSubmit,
   onSwitchToSignUp,
   onThirdParty,
+  onPasskey,
   defaultMethod = 'email',
   loading = false,
+  showRememberMe = true,
+  rememberMeDefault = true,
 }: SignInFormProps) {
   const t = useTranslate();
   const [method, setMethod] = useState<SignInMethod>(defaultMethod);
   const [errorKey, setErrorKey] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
+  const [rememberMe, setRememberMe] = useState(rememberMeDefault);
   const [form] = Form.useForm<SignInFormValues>();
 
   const handleSubmit = useCallback(
@@ -81,6 +105,26 @@ export function SignInForm({
 
   const busy = loading || submitting;
 
+  /** 第三方 / 通行密钥按钮 —— 顺序是设计的一部分。 */
+  const socialItems: SocialButtonItem[] = [];
+
+  if (onPasskey) {
+    socialItems.push({
+      key: 'passkey',
+      label: t('identity.action.passkey'),
+      icon: <IconUser size={16} />,
+      onClick: onPasskey,
+    });
+  }
+
+  if (onThirdParty) {
+    socialItems.push(
+      { key: 'wechat', label: t('identity.action.wechat'), onClick: () => onThirdParty('wechat') },
+      { key: 'google', label: t('identity.action.google'), onClick: () => onThirdParty('google') },
+      { key: 'github', label: t('identity.action.github'), onClick: () => onThirdParty('github') },
+    );
+  }
+
   return (
     <Form<SignInFormValues>
       form={form}
@@ -100,7 +144,7 @@ export function SignInForm({
         ]}
       />
 
-      {errorKey ? <Alert type="error" message={t(errorKey)} showIcon /> : null}
+      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
       {method === 'email' ? (
         <>
@@ -109,7 +153,11 @@ export function SignInForm({
             label={t('identity.field.email')}
             rules={[{ required: true, message: t('identity.error.emailRequired') }]}
           >
-            <Input placeholder={t('identity.field.emailPlaceholder')} autoComplete="email" />
+            <Input
+              placeholder={t('identity.field.emailPlaceholder')}
+              autoComplete="email"
+              inputMode="email"
+            />
           </Form.Item>
 
           <Form.Item
@@ -130,17 +178,45 @@ export function SignInForm({
             label={t('identity.field.phone')}
             rules={[{ required: true, message: t('identity.error.phoneRequired') }]}
           >
-            <Input placeholder={t('identity.field.phonePlaceholder')} autoComplete="tel" />
+            <Input
+              placeholder={t('identity.field.phonePlaceholder')}
+              autoComplete="tel"
+              inputMode="tel"
+            />
           </Form.Item>
 
           <Form.Item name="code" label={t('identity.field.code')}>
-            <Space.Compact style={{ width: '100%' }}>
-              <Input placeholder={t('identity.field.codePlaceholder')} />
+            <Space.Compact className="w-full">
+              <Input
+                placeholder={t('identity.field.codePlaceholder')}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
               <Button>{t('identity.action.sendCode')}</Button>
             </Space.Compact>
           </Form.Item>
         </>
       )}
+
+      {/**
+       *  「保持登录」+「忘记密码」 **——** 一行两栏 **。
+       *  ** 忘了密码的人必须一眼看到入口 **——
+       *  ** 否则用户只能去联系客服 **。
+       */}
+      <div className="mb-4 flex items-center justify-between">
+        {showRememberMe ? (
+          <Checkbox
+            checked={rememberMe}
+            onChange={(checked) => setRememberMe(checked)}
+            label={t('identity.action.rememberMe')}
+          />
+        ) : (
+          <span />
+        )}
+        <a className="text-[12.5px] text-[var(--color-text-link)]" href="#forgot-password">
+          {t('identity.action.forgotPassword')}
+        </a>
+      </div>
 
       <Form.Item>
         <Button type="primary" htmlType="submit" block loading={busy}>
@@ -148,22 +224,15 @@ export function SignInForm({
         </Button>
       </Form.Item>
 
-      <Divider plain>{t('identity.divider.or')}</Divider>
-
-      <Space direction="vertical" style={{ width: '100%' }}>
-        <Button block onClick={() => onThirdParty?.('wechat')}>
-          {t('identity.action.wechat')}
-        </Button>
-        <Button block onClick={() => onThirdParty?.('google')}>
-          {t('identity.action.google')}
-        </Button>
-        <Button block onClick={() => onThirdParty?.('github')}>
-          {t('identity.action.github')}
-        </Button>
-      </Space>
+      {socialItems.length > 0 ? (
+        <>
+          <Divider plain>{t('identity.divider.or')}</Divider>
+          <SocialButtons items={socialItems} />
+        </>
+      ) : null}
 
       {onSwitchToSignUp ? (
-        <Button type="link" block onClick={onSwitchToSignUp} style={{ marginTop: 16 }}>
+        <Button type="link" block onClick={onSwitchToSignUp} className="mt-4">
           {t('identity.action.switchToSignUp')}
         </Button>
       ) : null}

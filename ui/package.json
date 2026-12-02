@@ -11,11 +11,26 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./src/identity-ui/index.ts",
+      "import": "./src/identity-ui/index.ts",
+      "require": "./src/identity-ui/index.ts",
+      "default": "./src/identity-ui/index.ts"
     },
-    "./styles.css": "./dist/styles.css",
-    "./package.json": "./package.json"
+    "./messages": {
+      "types": "./src/identity-ui/messages/index.ts",
+      "import": "./src/identity-ui/messages/index.ts",
+      "default": "./src/identity-ui/messages/index.ts"
+    },
+    "./styles.css": {
+      "style": "./src/styles.css",
+      "default": "./src/styles.css"
+    },
+    "./package.json": "./package.json",
+    "./validation": {
+      "types": "./src/identity-ui/validation.ts",
+      "import": "./src/identity-ui/validation.ts",
+      "default": "./src/identity-ui/validation.ts"
+    }
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -31,7 +46,12 @@
     "verify": "npm-run-all --sequential typecheck lint test build"
   },
   "dependencies": {
-    "@scholarspace/ui": "file:../../scholarspace/packages/ui"
+    "@ant-design/cssinjs": "~2.1.2",
+    "@ant-design/cssinjs-utils": "^2.1.2",
+    "@scholarspace/ui": "workspace:*",
+    "antd": "6.7.2",
+    "dayjs": "1.11.13",
+    "motion": "^14.14.0"
   },
   "peerDependencies": {
     "react": ">=18.0.0 <20",

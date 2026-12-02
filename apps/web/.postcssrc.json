@@ -1,0 +1,8 @@
+{
+  "//": "⚠️ **为什么 `optimize: false`** —— ⚠️ **实测踩过**：`@tailwindcss/postcss` 在 production 构建时会跑 Lightning CSS（`optimize` 默认 = `NODE_ENV === 'production'`），⚠️ **而 Lightning CSS 用的是「写死的旧浏览器目标」**，⚠️ **它认为浏览器只认 `-webkit-backdrop-filter`**，⚠️ **于是把标准 `backdrop-filter` 删掉**。⚠️ **Chrome 读的是标准名** → ⚠️ **`getComputedStyle().backdropFilter` 算出来是 `none`** → ⚠️ **全站毛玻璃失效**（下拉面板 / 弹窗 / 侧边栏 / 玻璃卡片全都一样）。⚠️ **Next 自己会压缩 CSS**，⚠️ **关掉 Tailwind 这一层不影响产物体积**。",
+  "plugins": {
+    "@tailwindcss/postcss": {
+      "optimize": false
+    }
+  }
+}

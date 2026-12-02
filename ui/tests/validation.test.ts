@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   validateCode,
   validateEmail,
@@ -91,6 +92,18 @@ describe('validatePassword', () => {
     expect(validatePassword('Str0ngPassword!').valid).toBe(true);
   });
 
+  it('接受密码短语（长句，不用记）', () => {
+    // ⚠️ NIST 说「长度 + 黑名单」，不是「字符组成」——
+    // ⚠️ 所以纯字母的长句也该过。
+    expect(validatePassword('correct horse battery staple').valid).toBe(true);
+  });
+
+  it('接受纯数字的长密码（不强制字符组成）', () => {
+    // ⚠️ 原来这条会被「需要字母」拒掉。
+    // ⚠️ NIST SP 800-63B 明确反对字符组成规则。
+    expect(validatePassword('839274928374928374').valid).toBe(true);
+  });
+
   it('拒绝空', () => {
     expect(validatePassword('').errorKey).toBe('identity.error.passwordRequired');
   });
@@ -101,22 +114,31 @@ describe('validatePassword', () => {
     expect(result.errorKey).toBe('identity.error.passwordTooShort');
   });
 
-  it('拒绝无数字', () => {
-    expect(validatePassword('OnlyLettersHere').errorKey).toBe('identity.error.passwordNeedsNumber');
+  it('拒绝太长的密码', () => {
+    expect(validatePassword('a'.repeat(MAX_PASSWORD_LENGTH + 1)).errorKey).toBe(
+      'identity.error.passwordTooLong',
+    );
   });
 
-  it('拒绝无字母', () => {
-    expect(validatePassword('1234567890').errorKey).toBe('identity.error.passwordNeedsLetter');
+  it('拒绝常见密码（不管多长）', () => {
+    // ⚠️ NIST 说「用黑名单」——
+    // ⚠️ `passwordpassword` 够长，但依然是弱密码。
+    expect(validatePassword('passwordpassword').errorKey).toBe('identity.error.passwordTooCommon');
   });
 
   it('⚠️ 只报第一个错（按优先级）', () => {
-    // 同时太短 + 无数字 → 只报「太短」
+    // 同时太短 + 是常见密码 → 只报「太短」
     const result = validatePassword('abc');
     expect(result.errorKey).toBe('identity.error.passwordTooShort');
   });
 
   it('最小长度常量与后端一致', () => {
-    expect(MIN_PASSWORD_LENGTH).toBe(10);
+    expect(MIN_PASSWORD_LENGTH).toBe(12);
+  });
+
+  it('最大长度常量与后端一致', () => {
+    // ⚠️ NIST 说「最长至少 64，允许密码短语」。
+    expect(MAX_PASSWORD_LENGTH).toBeGreaterThanOrEqual(64);
   });
 });
 

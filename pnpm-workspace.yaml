@@ -7,10 +7,19 @@
 packages:
   - 'libs/*'
   - 'ui'
-  - 'web'
+  - 'apps/*'
+  - 'packages/*'
+  # ⚠️ ** 主仓的 UI 包 **——
+  #   ** 它是「所有站共用的设计系统」**，
+  #   ** 通过 junction 挂进来 **（** 不复制代码 **），
+  #   ** 这样它就是本仓的 workspace 包 **，
+  #   ** Next 的 transpilePackages 对它的处理才跟主仓一致 **。
 allowBuilds:
   core-js: true
   esbuild: true
+  '@parcel/watcher': true
+  '@next/swc-win32-x64-msvc': true
+  sharp: true
 
 # ⚠️ **必须用 hoisted linker** ——
 # Windows 默认禁止创建 symlink（要管理员权限），

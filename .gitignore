@@ -16,3 +16,7 @@ build/
 node_modules/
 coverage/
 *.tsbuildinfo
+
+# ?? ** 主仓的 UI 包 **——
+#   ** 通过 junction 挂进来 **，** 不复制代码 **（** 复制会跟主仓漂移 **）。
+packages/ui

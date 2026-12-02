@@ -14,6 +14,7 @@
  *   这正是「邮箱必绑」Policy 在前端的表现。
  */
 
+'use client';
 import {
   Alert,
   Button,
@@ -32,6 +33,8 @@ import {
   validateEmail,
   validateSignUpForm,
 } from '../validation';
+import { PasswordStrength } from './PasswordStrength';
+import { SocialButtons } from './SocialButtons';
 
 export interface SignUpFormProps {
   /**
@@ -130,7 +133,7 @@ export function SignUpForm({
   const busy = loading || submitting;
 
   return (
-    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+    <Space orientation="vertical" size="middle" className="w-full">
       {step === 'bind-email' ? (
         <Steps
           current={1}
@@ -142,11 +145,11 @@ export function SignUpForm({
       <Alert
         type="info"
         showIcon
-        message={t('identity.hint.emailRequired')}
+        title={t('identity.hint.emailRequired')}
         description={t('identity.hint.emailRequiredDescription')}
       />
 
-      {errorKey ? <Alert type="error" message={t(errorKey)} showIcon /> : null}
+      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
       <Form<SignInFormValues & { confirmPassword?: string }>
         form={form}
@@ -165,7 +168,7 @@ export function SignUpForm({
             </Form.Item>
 
             <Form.Item name="code" label={t('identity.field.code')}>
-              <Space.Compact style={{ width: '100%' }}>
+              <Space.Compact className="w-full">
                 <Input placeholder={t('identity.field.codePlaceholder')} />
                 <Button onClick={handleSendCode} disabled={codeSent}>
                   {codeSent
@@ -196,6 +199,30 @@ export function SignUpForm({
                     placeholder={t('identity.field.passwordPlaceholder')}
                     autoComplete="new-password"
                   />
+                </Form.Item>
+
+                {/**
+                 *  ** 密码强度条 **——
+                 *  ** 只在注册页出现 **——
+                 *  ** 登录时用户不是在选新密码 **，** 出现强度条是噪音 **。
+                 *
+                 *  ** 规则是 NIST SP 800-63B 那一套 **——
+                 *  ** 长度 + 常见密码黑名单 **，** 不是字符组成 **。
+                 */}
+                <Form.Item noStyle shouldUpdate={(prev, next) => prev.password !== next.password}>
+                  {({ getFieldValue }) => (
+                    <PasswordStrength
+                      value={(getFieldValue('password') as string | undefined) ?? ''}
+                      labels={{
+                        weak: t('identity.strength.weak'),
+                        fair: t('identity.strength.fair'),
+                        strong: t('identity.strength.strong'),
+                        veryStrong: t('identity.strength.veryStrong'),
+                      }}
+                      hint={t('identity.strength.hint')}
+                      className="mb-4"
+                    />
+                  )}
                 </Form.Item>
 
                 <Form.Item
@@ -233,18 +260,26 @@ export function SignUpForm({
         </Form.Item>
       </Form>
 
-      {step === 'credentials' ? (
-        <Space direction="vertical" style={{ width: '100%' }}>
-          <Button block onClick={() => onThirdParty?.('wechat')}>
-            {t('identity.action.wechat')}
-          </Button>
-          <Button block onClick={() => onThirdParty?.('google')}>
-            {t('identity.action.google')}
-          </Button>
-          <Button block onClick={() => onThirdParty?.('github')}>
-            {t('identity.action.github')}
-          </Button>
-        </Space>
+      {step === 'credentials' && onThirdParty ? (
+        <SocialButtons
+          items={[
+            {
+              key: 'wechat',
+              label: t('identity.action.wechat'),
+              onClick: () => onThirdParty('wechat'),
+            },
+            {
+              key: 'google',
+              label: t('identity.action.google'),
+              onClick: () => onThirdParty('google'),
+            },
+            {
+              key: 'github',
+              label: t('identity.action.github'),
+              onClick: () => onThirdParty('github'),
+            },
+          ]}
+        />
       ) : null}
 
       {onSwitchToSignIn ? (
@@ -253,7 +288,7 @@ export function SignUpForm({
         </Button>
       ) : null}
 
-      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+      <Typography.Text type="secondary" className="id-text-xs">
         {t('identity.hint.agreeToTerms')}
       </Typography.Text>
     </Space>

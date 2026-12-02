@@ -15,7 +15,8 @@
  *   宿主负责注入 SDK 加载与回调处理 —— 这样本包不绑死微信 SDK 的加载方式。
  */
 
-import { Alert, Spin, useTranslate } from '@scholarspace/ui';
+'use client';
+import { Alert, Button, Spin, Typography, useTranslate } from '@scholarspace/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface WeChatQrCodeProps {
@@ -41,6 +42,16 @@ export interface WeChatQrCodeProps {
   onSuccess?: (code: string, state: string) => void;
   /** 加载中。 */
   loading?: boolean;
+  /**
+   * 二维码有效期（秒）。
+   *
+   * ⚠️ ** 默认 180 秒（3 分钟）**——
+   *   ** 微信官方的经验值 **。
+   *   ** 超过就要提示用户「二维码已过期，点一下刷新」**。
+   */
+  expiresIn?: number;
+  /** 二维码过期后重新获取。 */
+  onRefresh?: (() => void) | undefined;
 }
 
 /** 微信 SDK 初始化所需的全局对象。 */
@@ -69,18 +80,30 @@ export function WeChatQrCode({
   loadSdk,
   onSuccess,
   loading = false,
+  expiresIn = 180,
+  onRefresh,
 }: WeChatQrCodeProps) {
   const t = useTranslate();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<{ destroy: () => void } | null>(null);
   const [errorKey, setErrorKey] = useState<string | undefined>(undefined);
   const [ready, setReady] = useState(false);
+  //  ** 剩余有效秒数 **—— ** 0 表示已过期 **。
+  const [remaining, setRemaining] = useState(expiresIn);
+
+  //  ** 倒计时 **。
+  useEffect(() => {
+    if (!ready || remaining <= 0) return;
+    const timer = setTimeout(() => setRemaining(remaining - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [ready, remaining]);
 
   const initQrCode = useCallback(async () => {
     setErrorKey(undefined);
 
     try {
       // ① 先拿授权信息 —— state 必须服务端生成
+      setRemaining(expiresIn);
       const { authorizeUrl, state } = await onFetchAuthorize();
 
       // ② 加载微信官方 SDK
@@ -118,7 +141,7 @@ export function WeChatQrCode({
     } catch {
       setErrorKey('identity.error.network');
     }
-  }, [onFetchAuthorize, loadSdk, onSuccess]);
+  }, [expiresIn, onFetchAuthorize, loadSdk, onSuccess]);
 
   useEffect(() => {
     void initQrCode();
@@ -129,12 +152,17 @@ export function WeChatQrCode({
     };
   }, [initQrCode]);
 
+  //  ** 过期了 **——
+  //   ** 二维码要盖住 **，
+  //   ** 免得用户扫一个已经失效的码 **。
+  const expired = ready && remaining <= 0;
+
   return (
-    <div style={{ position: 'relative', minHeight: 200, textAlign: 'center' }}>
-      {errorKey ? <Alert type="error" message={t(errorKey)} showIcon /> : null}
+    <div className="id-qr-container">
+      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
       {!ready && !errorKey ? (
-        <div style={{ padding: 80 }}>
+        <div className="id-qr-loading">
           <Spin size="large" />
         </div>
       ) : null}
@@ -142,9 +170,32 @@ export function WeChatQrCode({
       {/* ⚠️ 微信 SDK 会往这个 div 里塞 iframe —— 不能用 React 接管它的子节点 */}
       <div ref={containerRef} />
 
+      {/* 过期遮罩 */}
+      {expired ? (
+        <div className="id-qr-expired-mask">
+          <Typography.Text type="secondary" className="id-text-sm">
+            {t('identity.hint.qrExpired')}
+          </Typography.Text>
+          {onRefresh ? (
+            <Button type="primary" onClick={onRefresh}>
+              {t('identity.action.refreshQrCode')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* 有效期倒计时 */}
+      {ready && !expired ? (
+        <div className="id-qr-hint">
+          <Typography.Text type="secondary" className="id-text-xs">
+            {t('identity.hint.qrExpiresIn', { seconds: remaining })}
+          </Typography.Text>
+        </div>
+      ) : null}
+
       {loading ? (
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.7)' }}>
-          <Spin style={{ marginTop: 80 }} />
+        <div className="id-qr-loading-mask">
+          <Spin className="id-qr-mask-spin" />
         </div>
       ) : null}
     </div>

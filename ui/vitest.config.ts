@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    //  **准备 jsdom 缺的浏览器 API **（** matchMedia / IntersectionObserver / ResizeObserver **）。
+    setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'tests/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',

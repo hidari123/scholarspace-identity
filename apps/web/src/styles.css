@@ -1,0 +1,685 @@
+/* *
+ * App-level stylesheet entry.
+ *
+ * Tailwind v4 scans files for class names. The ui package has its own
+ * @source directives, but the app needs its own so that classes used
+ * inside apps/web are always picked up -- no matter which bundler
+ * compiles the CSS.
+ *
+ * The rule to remember:
+ *   Every project that uses Tailwind classes must declare its own
+ *   @source. Do not rely on the scan base being inferred.
+ */
+
+@import "@scholarspace/ui/styles.css";
+
+/* Scan this app's own source. */
+@source "../src";
+/* Scan the ui package source, for the classes it ships. */
+@source "../../../packages/ui/src";
+
+/* ══════════════════════════════════════════════════════════
+ * 组件总览页
+ * ══════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════
+ * 组件总览页的样式
+ *
+ * **设计要点**——
+ *   1. 底色用「页面底」而不是纯白，让卡片有层次
+ *   2. 单元格用极淡的边框 + 圆角，视觉上安静
+ *   3. 标签用小号字 + 弱化色，不抢组件的戏
+ *   4. 区块之间用大留白分隔，不用分割线
+ * ══════════════════════════════════════════════════════════ */
+
+.ss-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  padding: 40px 48px 80px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* ── 区块 ───────────────────────────────────────────────── */
+
+.ss-lab-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ss-lab-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ss-lab-section-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ant-color-text);
+}
+
+.ss-lab-section-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ant-color-text-secondary);
+}
+
+/* ── 网格 ───────────────────────────────────────────────── */
+
+.ss-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+/* ── 单元格 ─────────────────────────────────────────────── */
+
+.ss-lab-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface-container);
+  min-height: 76px;
+  justify-content: space-between;
+}
+
+.ss-lab-cell-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ss-lab-cell-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/**单元格里的卡片不要有边框**——  双层边框会显得脏 */
+.ss-lab-cell-body .ss-card {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  width: 100%;
+}
+
+.ss-lab-cell-body .ss-card .ant-card-head {
+  border-bottom-color: var(--color-border-subtle);
+}
+
+/**空态在单元格里要缩小**——  否则撑爆格子 */
+.ss-lab-cell-body .ss-empty-state {
+  transform: scale(0.62);
+  transform-origin: top left;
+  width: 161%;
+}
+
+/**错误态现在本身就是紧凑的横向卡片**——  不用再缩放了 */
+.ss-lab-cell-body .ss-error-state {
+  width: 100%;
+  padding: 14px 16px;
+}
+
+/* ── 页脚 ───────────────────────────────────────────────── */
+
+.ss-gallery-footer {
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ss-gallery-footer p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary);
+}
+
+/* ── 移动端 ─────────────────────────────────────────────── */
+
+@media (width <= 768px) {
+  .ss-gallery {
+    gap: 40px;
+    padding: 24px 16px 60px;
+  }
+
+  .ss-lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+ * 设计实验室总目录（/dev）
+ * ══════════════════════════════════════════════════════════ */
+
+/**
+ **总目录页**——**给 11 个实验室一个入口**。
+ */
+.ss-dev-index {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 32px 28px 64px;
+  max-width: 1200px;
+}
+
+.ss-dev-index-header {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ss-dev-index-kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ant-color-primary);
+}
+
+.ss-dev-index-title h1 {
+  margin: 0;
+}
+
+.ss-dev-index-title p {
+  margin: 8px 0 0;
+  max-width: 620px;
+}
+
+.ss-dev-index-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.ss-dev-index-group-title {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ss-dev-index-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.ss-dev-index-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-container);
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition:
+    transform var(--duration-base) var(--ease-swift),
+    box-shadow var(--duration-base) var(--ease-swift),
+    border-color var(--duration-base) var(--ease-swift);
+}
+
+.ss-dev-index-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ant-color-primary) 40%, var(--color-border-subtle));
+  box-shadow: var(--shadow-lift);
+}
+
+.ss-dev-index-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ss-dev-index-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ant-color-text);
+}
+
+.ss-dev-index-badge {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ant-color-primary);
+  background-color: color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
+}
+
+.ss-dev-index-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ss-dev-index-card-go {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: 14px;
+  color: var(--ant-color-text-tertiary);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--duration-base) var(--ease-swift),
+    transform var(--duration-base) var(--ease-swift);
+}
+
+.ss-dev-index-card:hover .ss-dev-index-card-go {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--ant-color-primary);
+}
+
+.ss-dev-index-footer {
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 13px;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ss-dev-index-footer p {
+  margin: 0;
+}
+
+.ss-dev-index-footer code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  background-color: var(--color-surface-sunken);
+  color: var(--ant-color-text-secondary);
+}
+
+@media (width <= 768px) {
+  .ss-dev-index {
+    gap: 32px;
+    padding: 24px 16px 60px;
+  }
+
+  .ss-dev-index-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+ * 设计令牌展示盒
+ * ══════════════════════════════════════════════════════════ */
+
+/* *
+ * 令牌展示盒—— 把 CSS 变量直接画出来。
+ */
+.ss-token-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ant-color-text-secondary);
+  background: var(--color-surface-container);
+}
+
+/* 圆角 */
+.ss-radius-control {
+  border-radius: var(--radius-control);
+}
+
+.ss-radius-card {
+  border-radius: var(--radius-card);
+}
+
+.ss-radius-overlay {
+  border-radius: var(--radius-overlay);
+}
+
+.ss-radius-full {
+  border-radius: var(--radius-full);
+}
+
+/* 阴影 */
+.ss-shadow-resting {
+  box-shadow: var(--shadow-resting);
+}
+
+.ss-shadow-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+.ss-shadow-float {
+  box-shadow: var(--shadow-float);
+}
+
+/* 渐变 */
+.ss-gradient-primary {
+  background-image: var(--gradient-primary);
+}
+
+.ss-gradient-fade {
+  background-image: var(--gradient-fade);
+}
+
+.ss-gradient-sheen {
+  background-image: var(--gradient-sheen);
+}
+
+/* *
+ * 小组件下面的小标注。
+ */
+.ss-lab-note {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ant-color-text-tertiary);
+}
+
+/* ══════════════════════════════════════════════════════════
+ * 布局页的演示框
+ * ══════════════════════════════════════════════════════════ */
+
+/* *
+ * 演示框—— 给 header/sidebar/footer 这种「整块组件」一个容器。
+ *
+ * **为什么要一个框**——
+ *   这些组件默认是「撑满父容器」的，
+ *    直接放进 280px 的格子里会被压扁。
+ */
+.ss-demo-frame {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-container);
+}
+
+/* *
+ * 高的演示框—— 给侧栏用。
+ */
+.ss-demo-frame-tall {
+  height: 260px;
+}
+
+/* *
+ * 横向排的小元素组。
+ */
+.ss-inline-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* *
+ * 时间线。
+ */
+.ss-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-timeline-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* *
+ * 时间线上的点—— 前面有一条竖线连着。
+ */
+.ss-timeline-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--ant-color-primary);
+  box-shadow: 0 0 0 3px var(--macaron-primary-bg);
+}
+
+.ss-timeline-item:not(:last-child) .ss-timeline-dot::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 1px;
+  height: 26px;
+  transform: translateX(-50%);
+  background: var(--color-border-subtle);
+}
+
+/* Full-width demo cell -- for whole-page components. */
+.ss-lab-full {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ss-lab-full-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ss-lab-full-body {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface-container);
+  overflow: hidden;
+}
+/* ══════════════════════════════════════════════════════════
+ * 强制状态演示
+ * ══════════════════════════════════════════════════════════ */
+
+/* *
+ * 强制把组件改成某个状态，用来在总览页展示。
+ *
+ * 为什么要这个
+ *   悬停/按下/聚焦这些状态没法「摆」在页面上让人看，
+ *   而这些恰恰是最容易做漏的地方。
+ *   所以这里用 class 强制覆盖样式。
+ */
+
+/* 悬停态 */
+.ss-state-hover.ant-btn,
+.ss-state-hover.ss-btn {
+  background-image: var(--gradient-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ant-color-primary) 38%, transparent);
+  transform: translateY(-1px);
+}
+
+.ss-state-hover.ant-btn-default,
+.ss-state-hover.ss-btn-default {
+  background: var(--ant-color-primary-bg);
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-primary);
+}
+
+/* 按下态 */
+.ss-state-active.ant-btn,
+.ss-state-active.ss-btn {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ant-color-primary) 30%, transparent);
+}
+
+.ss-state-active.ant-btn-default,
+.ss-state-active.ss-btn-default {
+  background: var(--ant-color-primary-bg);
+  border-color: var(--ant-color-primary);
+}
+
+/* 聚焦态 */
+.ss-state-focus.ant-btn,
+.ss-state-focus.ss-btn,
+.ss-state-focus.ant-input,
+.ss-state-focus.ant-input-affix-wrapper,
+.ss-state-focus.ss-input {
+  outline: none;
+  border-color: var(--ant-color-primary);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ant-color-primary) 16%, transparent),
+    var(--shadow-focus);
+}
+
+/* 错误态 */
+.ss-state-error.ant-input,
+.ss-state-error.ant-input-affix-wrapper,
+.ss-state-error.ss-input {
+  border-color: var(--ant-color-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ant-color-error) 12%, transparent);
+}
+/* ══════════════════════════════════════════════════════════
+ * 氛围页的演示样式
+ * ══════════════════════════════════════════════════════════ */
+
+/* *
+ * 氛围演示框。
+ *
+ * **要有足够的高度**—— 氛围是大面积效果，
+ * **框太小就看不出「氛围」**。
+ */
+.ss-atmo-demo {
+  position: relative;
+  min-height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-surface-container);
+}
+
+/* *
+ * 氛围框里的内容。
+ */
+.ss-atmo-demo-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+/* *
+ * 指针演示框。
+ */
+.ss-pointer-demo {
+  cursor: crosshair;
+}
+
+/* *
+ * 动效演示卡片。
+ */
+.ss-motion-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-container);
+  cursor: pointer;
+}
+
+/* *
+ * 放大演示里的方块。
+ */
+.ss-motion-block {
+  height: 48px;
+  border-radius: 8px;
+  background-image: var(--gradient-primary);
+}
+
+/* *
+ * 竖线指示的导航。
+ */
+.ss-motion-nav {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 2px;
+}
+
+.ss-motion-nav-item {
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary);
+  border-radius: 0;
+  transition: color var(--duration-base) var(--ease-swift);
+  cursor: pointer;
+}
+
+.ss-motion-nav-item:hover {
+  color: var(--ant-color-text);
+}
+
+.ss-motion-nav-item[data-active="true"] {
+  color: var(--ant-color-primary);
+  font-weight: 600;
+}
+
+/* *
+ * 呼吸点。
+ */
+.ss-motion-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--macaron-success-text);
+}
+
+/* *
+ * 骨架微光。
+ */
+.ss-motion-skeleton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 56px;
+  border-radius: 10px;
+  background: var(--ant-color-fill-secondary);
+}
+
+/* *
+ * 数字滚动。
+ */
+.ss-motion-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ss-motion-stat-value {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ant-color-text);
+}
