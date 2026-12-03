@@ -53,14 +53,45 @@ export type AuthIconName =
   | 'shield';
 
 /**
+ * 品牌色的官方值。
+ *
+ * ** 为什么 Google 也要染蓝 **——
+ *   ** AntD 的 `GoogleOutlined` 是单色的 **，
+ *   ** 官方 logo 是四色 G **。
+ *   ** 染成品牌蓝已经比纯黑好认了 **。
+ */
+export const AUTH_BRAND_COLORS = {
+  wechat: '#07C160',
+  google: '#4285F4',
+  github: '#24292F',
+} as const;
+
+/**
  * 图标表 —— ** 名字 → 图标 **。
  *
  * @param name 图标名
  * @param size 尺寸（px）
+ * @param color 颜色 —— ** 不给就用「这个图标该有的颜色」**
  * @returns 图标节点
  */
-export function authIcon(name: AuthIconName, size = 16): ReactNode {
-  const props = { style: { fontSize: size } };
+export function authIcon(name: AuthIconName, size = 16, color?: string): ReactNode {
+  //  ** 品牌图标自带品牌色 **——
+  //   ** 微信是绿的、Google 是蓝的、GitHub 是黑的 **，
+  //   ** 这是它们「一眼能认出来」的关键 **。
+  const brandColor = AUTH_BRAND_COLORS[name as keyof typeof AUTH_BRAND_COLORS];
+
+  //  ** 非品牌图标用 AntD 的次要文字色 **——
+  //   ** 这是 AntD `Input` 的 `prefix` 用的颜色 **，
+  //   ** 不给的话会继承输入框的文字色（** 深色 **），
+  //   ** 看着就「不像 AntD 的图标」**。
+  const resolved = color ?? brandColor ?? 'var(--ant-color-text-tertiary)';
+
+  const props = {
+    style: {
+      fontSize: size,
+      color: resolved,
+    },
+  };
 
   switch (name) {
     case 'wechat':

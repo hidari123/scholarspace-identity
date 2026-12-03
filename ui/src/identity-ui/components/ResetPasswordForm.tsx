@@ -19,14 +19,7 @@
  */
 
 'use client';
-import {
-  Alert,
-  Button,
-  Form,
-  AntdInput as Input,
-  Typography,
-  useTranslate,
-} from '@scholarspace/ui';
+import { Alert, Button, Form, Input, Typography, useTranslate } from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import { validatePassword } from '../validation';
@@ -154,10 +147,11 @@ export function ResetPasswordForm({
         label={t('identity.field.newPassword')}
         rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
       >
-        <Input.Password
-          prefix={authIcon('lock')}
+        <Input
+          password
+          prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(next) => setPassword(next)}
           placeholder={t('identity.field.passwordPlaceholder')}
           autoComplete="new-password"
         />
@@ -193,9 +187,10 @@ export function ResetPasswordForm({
           }),
         ]}
       >
-        <Input.Password
+        <Input
+          password
           value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
+          onChange={(next) => setConfirmPassword(next)}
           autoComplete="new-password"
         />
       </Form.Item>

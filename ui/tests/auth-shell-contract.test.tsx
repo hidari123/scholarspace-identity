@@ -40,7 +40,7 @@
  */
 
 import { AuthPage, BUILTIN_MESSAGES, I18nProvider, type LocaleTable } from '@scholarspace/ui';
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { AuthPanel } from '../src/identity-ui/components/AuthPanel';
@@ -233,6 +233,52 @@ describe('认证壳的结构契约', () => {
     expect(getByText('使用 Google 登录'), '缺「使用 Google 登录」').toBeTruthy();
     expect(getByText('使用 GitHub 登录'), '缺「使用 GitHub 登录」').toBeTruthy();
     expect(container.querySelector('input[type="checkbox"]'), '缺记住我复选框').toBeTruthy();
+  });
+
+  it('「忘记密码」点了会调 onForgotPassword', () => {
+    //  ** 实测踩过 **——
+    //   ** 之前写的是 `<a href="#forgot-password">` **，
+    //   ** 那只是个死锚点，** 点什么都没有发生 **——
+    //   ** 而 `/forgot-password` 这个路由是真实存在的 **。
+    let clicked = 0;
+    renderWithIdentityI18n(
+      <AuthPage>
+        <AuthPanel title="标题" description="说明">
+          <SignInForm onForgotPassword={() => (clicked += 1)} />
+        </AuthPanel>
+      </AuthPage>,
+    );
+
+    //  ** 点那个链接 **——
+    const link = screen.getByText('忘记密码？');
+    fireEvent.click(link);
+
+    expect(clicked, '「忘记密码」点了没反应').toBe(1);
+  });
+
+  it('第三方按钮是中性底 + 彩色图标', () => {
+    //  ** 用户反馈「三个实心品牌色按钮太花哨」**——
+    //   ** 改成了「按钮底色中性，图标染品牌色」**。
+    const { container } = renderWithIdentityI18n(
+      <AuthPage>
+        <AuthPanel title="标题" description="说明">
+          <SignInForm onThirdParty={() => undefined} />
+        </AuthPanel>
+      </AuthPage>,
+    );
+
+    //  ** 图标要带品牌色 **——
+    //  ** ⚠️ jsdom 会把 `#07C160` 转成 `rgb(7, 193, 96)` **——
+    //   ** 所以这里查 rgb 值 **。
+    const wechat = container.querySelector('.anticon-wechat');
+    expect(wechat, '缺微信图标').toBeTruthy();
+    expect(wechat?.getAttribute('style'), '微信图标没有品牌色').toContain('rgb(7, 193, 96)');
+
+    const google = container.querySelector('.anticon-google');
+    expect(google?.getAttribute('style'), 'Google 图标没有品牌色').toContain('rgb(66, 133, 244)');
+
+    const github = container.querySelector('.anticon-github');
+    expect(github?.getAttribute('style'), 'GitHub 图标没有品牌色').toContain('rgb(36, 41, 47)');
   });
 
   it('「保持登录」默认是勾上的', () => {

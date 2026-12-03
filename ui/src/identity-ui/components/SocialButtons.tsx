@@ -30,6 +30,8 @@
 import { Button } from '@scholarspace/ui';
 import type { ReactNode } from 'react';
 
+import type { AUTH_BRAND_COLORS } from './auth-icons';
+
 /**
  * 按钮类型 —— ** 只允许我们的包装层支持的那些 **。
  *
@@ -40,15 +42,27 @@ import type { ReactNode } from 'react';
 type SocialButtonVariant = 'primary' | 'default' | 'text' | 'link';
 
 /**
- * 第三方品牌色。
+ * 第三方品牌色 —— ** 从 `auth-icons` 拿 **。
  *
  * ======================================================================
- * 为什么用「实心品牌色」而不是「描边」
+ * 为什么「按钮底色不变，只有图标是彩色的」
  * ======================================================================
  *
- * ** 三个按钮竖排挨在一起 **——
- *   ** 描边的话就是三条彩线 **，
- *   ** 实心才一眼分得出哪个是哪个品牌 **。
+ * ** 实测反馈 **——
+ *   ** 「三个实心品牌色按钮太花哨了」**。
+ *
+ * ** 为什么 **——
+ *   - ** 实心绿 + 实心蓝 + 实心黑 **，
+ *     ** 三块大色块往下压 **，
+ *     ** **比主按钮（紫色）还抢眼 **——
+ *     ** 第三方登录是「备选项」，** 不该是页面最重的元素 **；
+ *   - ** 品牌色的意义在「图标」 **——
+ *     ** 图标才是 logo **，
+ *     ** 按钮底色只是容器 **。
+ *
+ * ** 所以 **——
+ *   ** 按钮回到设计系统的「次按钮」外观 **，
+ *   ** 只有图标染品牌色 **（** 在 `authIcon` 里染 **）。
  *
  * ** 颜色是官方品牌色 **——
  * ```
@@ -57,14 +71,9 @@ type SocialButtonVariant = 'primary' | 'default' | 'text' | 'link';
  * GitHub #24292F  GitHub 墨黑
  * ```
  */
-const BRAND_COLORS = {
-  wechat: '#07C160',
-  google: '#4285F4',
-  github: '#24292F',
-} as const;
 
 /** 品牌名。 */
-export type SocialBrand = keyof typeof BRAND_COLORS;
+export type SocialBrand = keyof typeof AUTH_BRAND_COLORS;
 
 export interface SocialButtonItem {
   /** 唯一 key。 */
@@ -78,9 +87,10 @@ export interface SocialButtonItem {
   /** 按钮类型 —— ** 默认 `default`（描边）**。 */
   variant?: SocialButtonVariant | undefined;
   /**
-   * ** 品牌色 **——
-   *   ** 传了就是「实心品牌色」按钮 **，
-   *   ** 没传就是普通描边按钮 **。
+   * ** 品牌 **——
+   *   ** 只是给调用方一个「这是哪个品牌」的标记 **，
+   *   ** 方便统计和埋点 **。
+   *   ** 颜色在 `authIcon` 里 **，** 按钮本身还是普通次按钮 **。
    */
   brand?: SocialBrand | undefined;
   /** 禁用。 */
@@ -106,24 +116,25 @@ export function SocialButtons({ items, className }: SocialButtonsProps) {
 
   return (
     <div className={['id-col-gap-2', className ?? ''].filter(Boolean).join(' ')}>
-      {items.map((item) => (
-        <Button
-          key={item.key}
-          //  ** 全宽 **——** 竖排大靶子 **。
-          block
-          variant={item.brand ? 'default' : (item.variant ?? 'default')}
-          //  ** 品牌色 **——** 传了就变成实心品牌色按钮 **。
-          {...(item.brand ? { brand: BRAND_COLORS[item.brand] } : {})}
-          disabled={item.disabled ?? false}
-          loading={item.loading ?? false}
-          onClick={item.onClick}
-          //  ** 图标 + 文案在同一行 **——
-          //   ** AntD 的 Button 会给 icon 加间距 **。
-          icon={item.icon}
-        >
-          {item.label}
-        </Button>
-      ))}
+      {items.map((item) => {
+        return (
+          <Button
+            key={item.key}
+            //  ** 全宽 **——** 竖排大靶子 **。
+            block
+            variant={item.variant ?? 'default'}
+            disabled={item.disabled ?? false}
+            loading={item.loading ?? false}
+            onClick={item.onClick}
+            //  ** 图标 + 文案在同一行 **——
+            //   ** AntD 的 Button 会给 icon 加间距 **。
+            //  ** 图标自带品牌色 **（** `authIcon` 里染好了 **）。
+            icon={item.icon}
+          >
+            {item.label}
+          </Button>
+        );
+      })}
     </div>
   );
 }

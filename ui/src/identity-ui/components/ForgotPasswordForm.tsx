@@ -25,12 +25,13 @@
  */
 
 'use client';
-import { Alert, Button, Form, AntdInput as Input, useTranslate } from '@scholarspace/ui';
+import { Alert, Button, Form, useTranslate } from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import { validateEmail } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { authIcon } from './auth-icons';
+import { FormInput } from './FormInput';
 
 export interface ForgotPasswordFormProps {
   /**
@@ -131,8 +132,8 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
         label={t('identity.field.email')}
         rules={[{ required: true, message: t('identity.error.emailRequired') }]}
       >
-        <Input
-          prefix={authIcon('mail')}
+        <FormInput
+          prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder={t('identity.field.emailPlaceholder')}

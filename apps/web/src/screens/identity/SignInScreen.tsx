@@ -84,6 +84,10 @@ export function SignInScreen() {
         onSubmit={handleSubmit}
         onThirdParty={handleThirdParty}
         onSwitchToSignUp={() => router.push('/register')}
+        //  ** 「忘记密码」跳真的路由 **——
+        //   ** 之前那个 `href="#forgot-password"` 是个死锚点 **，
+        //   ** 点什么都没有发生 **。
+        onForgotPassword={() => router.push('/forgot-password')}
       />
     </AuthPage>
   );

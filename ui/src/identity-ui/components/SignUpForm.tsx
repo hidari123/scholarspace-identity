@@ -15,16 +15,7 @@
  */
 
 'use client';
-import {
-  Alert,
-  Button,
-  Form,
-  AntdInput as Input,
-  Space,
-  Steps,
-  Typography,
-  useTranslate,
-} from '@scholarspace/ui';
+import { Alert, Button, Form, Space, Steps, Typography, useTranslate } from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import {
@@ -35,6 +26,7 @@ import {
 } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { authIcon } from './auth-icons';
+import { FormInput } from './FormInput';
 import { PasswordStrength } from './PasswordStrength';
 import { SocialButtons } from './SocialButtons';
 
@@ -203,12 +195,15 @@ export function SignUpForm({
               label={t('identity.field.email')}
               rules={[{ required: true, message: t('identity.error.emailRequired') }]}
             >
-              <Input prefix={authIcon('mail')} placeholder={t('identity.field.emailPlaceholder')} />
+              <FormInput
+                prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
+                placeholder={t('identity.field.emailPlaceholder')}
+              />
             </Form.Item>
 
             <Form.Item name="code" label={t('identity.field.code')}>
               <Space.Compact className="id-form-compact">
-                <Input placeholder={t('identity.field.codePlaceholder')} />
+                <FormInput placeholder={t('identity.field.codePlaceholder')} />
                 <Button onClick={handleSendCode} disabled={codeSent}>
                   {codeSent
                     ? t('identity.action.resendCode', { seconds: 60 })
@@ -226,8 +221,8 @@ export function SignUpForm({
                   label={t('identity.field.email')}
                   rules={[{ required: true, message: t('identity.error.emailRequired') }]}
                 >
-                  <Input
-                    prefix={authIcon('mail')}
+                  <FormInput
+                    prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
                     placeholder={t('identity.field.emailPlaceholder')}
                     autoComplete="email"
                   />
@@ -238,8 +233,9 @@ export function SignUpForm({
                   label={t('identity.field.password')}
                   rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
                 >
-                  <Input.Password
-                    prefix={authIcon('lock')}
+                  <FormInput
+                    password
+                    prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
                     placeholder={t('identity.field.passwordPlaceholder')}
                     autoComplete="new-password"
                   />
@@ -282,7 +278,11 @@ export function SignUpForm({
                     }),
                   ]}
                 >
-                  <Input.Password prefix={authIcon('lock')} autoComplete="new-password" />
+                  <FormInput
+                    password
+                    prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
+                    autoComplete="new-password"
+                  />
                 </Form.Item>
               </>
             ) : null}
@@ -292,7 +292,7 @@ export function SignUpForm({
               label={t('identity.field.displayName')}
               rules={[{ required: false }]}
             >
-              <Input placeholder={t('identity.field.displayNamePlaceholder')} />
+              <FormInput placeholder={t('identity.field.displayNamePlaceholder')} />
             </Form.Item>
           </>
         )}

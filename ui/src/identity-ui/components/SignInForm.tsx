@@ -14,7 +14,6 @@ import {
   Checkbox,
   AntdDivider as Divider,
   Form,
-  AntdInput as Input,
   Space,
   Tabs,
   useTranslate,
@@ -24,6 +23,7 @@ import { useCallback, useState } from 'react';
 import { type SignInFormValues, type SignInMethod, validateSignInForm } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { authIcon } from './auth-icons';
+import { FormInput } from './FormInput';
 import { type SocialButtonItem, SocialButtons } from './SocialButtons';
 
 export interface SignInFormProps {
@@ -36,6 +36,16 @@ export interface SignInFormProps {
   onSubmit?: (method: SignInMethod, values: SignInFormValues) => Promise<string | undefined>;
   /** 切换到注册。 */
   onSwitchToSignUp?: () => void;
+  /**
+   * 「忘记密码」的点击回调。
+   *
+   * ⚠️ **为什么不用 `<a href>`** ——
+   *   ** 之前写的是 `href="#forgot-password"` **，
+   *   ** 那只是个锚点，** 点什么都没有发生 **——
+   *   ** 而 `/forgot-password` 这个路由是真实存在的 **。
+   *   ** 路由由宿主决定 **（** 本包不绑死路径 **）。
+   */
+  onForgotPassword?: (() => void) | undefined;
   /**
    * 第三方登录回调（method → 跳转或弹窗）。
    *
@@ -70,6 +80,7 @@ export interface SignInFormProps {
 export function SignInForm({
   onSubmit,
   onSwitchToSignUp,
+  onForgotPassword,
   onThirdParty,
   onPasskey,
   defaultMethod = 'email',
@@ -214,8 +225,8 @@ export function SignInForm({
             label={t('identity.field.email')}
             rules={[{ required: true, message: t('identity.error.emailRequired') }]}
           >
-            <Input
-              prefix={authIcon('mail')}
+            <FormInput
+              prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
               placeholder={t('identity.field.emailPlaceholder')}
               autoComplete="email"
               inputMode="email"
@@ -227,8 +238,9 @@ export function SignInForm({
             label={t('identity.field.password')}
             rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
           >
-            <Input.Password
-              prefix={authIcon('lock')}
+            <FormInput
+              password
+              prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
               placeholder={t('identity.field.passwordPlaceholder')}
               autoComplete="current-password"
             />
@@ -241,8 +253,8 @@ export function SignInForm({
             label={t('identity.field.phone')}
             rules={[{ required: true, message: t('identity.error.phoneRequired') }]}
           >
-            <Input
-              prefix={authIcon('phone')}
+            <FormInput
+              prefix={authIcon('phone', 16, 'var(--ant-color-text-tertiary)')}
               placeholder={t('identity.field.phonePlaceholder')}
               autoComplete="tel"
               inputMode="tel"
@@ -251,7 +263,7 @@ export function SignInForm({
 
           <Form.Item name="code" label={t('identity.field.code')}>
             <Space.Compact className="id-form-compact">
-              <Input
+              <FormInput
                 placeholder={t('identity.field.codePlaceholder')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -277,9 +289,15 @@ export function SignInForm({
         ) : (
           <span />
         )}
-        <a className="id-text-link" href="#forgot-password">
+        <button
+          type="button"
+          className="id-text-link"
+          onClick={onForgotPassword}
+          //  ** 键盘可达 **——** `a` 标签没有 href 时不是链接 **。
+          //  ** `button` 才是 **。
+        >
           {t('identity.action.forgotPassword')}
-        </a>
+        </button>
       </div>
 
       <Form.Item>
