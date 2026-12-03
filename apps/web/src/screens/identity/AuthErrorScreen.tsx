@@ -17,7 +17,7 @@
  */
 
 import { AuthPanel } from '@scholarspace/identity-ui';
-import { Alert, AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
+import { Alert, AuthFooter, AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 
@@ -62,7 +62,7 @@ function AuthErrorScreenContent() {
   }, [errorCode]);
 
   return (
-    <AuthPage brand={<SiteBrand />} footer={<span>© 2026 ScholarSpace</span>}>
+    <AuthPage brand={<SiteBrand />} footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}>
       <AuthPanel
         title={t('identity.title.authError')}
         description={t('identity.subtitle.authError')}

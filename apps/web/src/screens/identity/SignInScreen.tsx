@@ -18,7 +18,7 @@
 
 import { SignInForm } from '@scholarspace/identity-ui';
 import type { SignInFormValues, SignInMethod } from '@scholarspace/identity-ui/validation';
-import { AuthPage, SiteBrand, SiteUserTrigger } from '@scholarspace/ui';
+import { AuthFooter, AuthPage, SiteBrand, SiteUserTrigger } from '@scholarspace/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -78,7 +78,7 @@ export function SignInScreen() {
     <AuthPage
       brand={<SiteBrand />}
       topRight={<SiteUserTrigger label="登录" />}
-      footer={<span>© 2026 ScholarSpace</span>}
+      footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}
     >
       <SignInForm
         onSubmit={handleSubmit}

@@ -17,7 +17,7 @@
  */
 
 import { AuthPanel, ForgotPasswordForm } from '@scholarspace/identity-ui';
-import { AuthPage, SiteBrand, SiteUserTrigger, useTranslate } from '@scholarspace/ui';
+import { AuthFooter, AuthPage, SiteBrand, SiteUserTrigger, useTranslate } from '@scholarspace/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -42,7 +42,7 @@ export function ForgotPasswordScreen() {
     <AuthPage
       brand={<SiteBrand />}
       topRight={<SiteUserTrigger label={t('identity.action.backToSignIn')} />}
-      footer={<span>© 2026 ScholarSpace</span>}
+      footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}
     >
       <AuthPanel
         title={t('identity.title.resetPassword')}

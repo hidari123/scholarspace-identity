@@ -17,7 +17,7 @@
  */
 
 import { AuthPanel, ResetPasswordForm } from '@scholarspace/identity-ui';
-import { AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
+import { AuthFooter, AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback } from 'react';
 
@@ -62,7 +62,7 @@ function ResetPasswordContent() {
   );
 
   return (
-    <AuthPage brand={<SiteBrand />} footer={<span>© 2026 ScholarSpace</span>}>
+    <AuthPage brand={<SiteBrand />} footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}>
       <AuthPanel
         title={t('identity.title.setNewPassword')}
         description={t('identity.subtitle.setNewPassword')}

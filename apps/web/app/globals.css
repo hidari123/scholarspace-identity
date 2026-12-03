@@ -13,14 +13,40 @@
  * ⚠️ **`@source` 相对于本文件所在目录** —— 不是项目根。
  */
 
+/* ══════════════════════════════════════════════════════════
+ * ⚠️⚠️⚠️ Tailwind 必须在最前面 ⚠️⚠️⚠️
+ * ══════════════════════════════════════════════════════════
+ *
+ * ** 实测踩过的坑 **——
+ *   ** Tailwind v4 的 `@import "tailwindcss"` **会输出这一行 **：
+ * ```
+ * @layer theme, base, components, utilities;
+ * ```
+ *   ** **这是「层的优先级声明」** ——
+ *   ** **第一次出现的层优先级最高** **。
+ *
+ * ** 如果 Tailwind 放在最后 **——
+ *   ** UI 包的 `utilities` 层（** 里面是 `text-heading` 这些 **）
+ *   ** 会先于 Tailwind 的 `base` 层出现 **——
+ *   ** 于是 **`base` 的优先级反而更高 **，
+ *   ** Tailwind preflight 的 `h1 { font-size: inherit }` **就赢了 **。
+ *
+ * ** 实测症状 **——
+ *   ** 文档页的标题变成 16px **（** `.text-heading` 失效 **），
+ *   ** 目录栏叠在标题上面 **。
+ *
+ * ** ⇒ Tailwind 放最前面 **——
+ *   ** 它的层声明先落地，** 后面所有层都按正确顺序排 **。
+ */
+
+/* ⚠️ **Tailwind** —— ⚠️ **Next.js 走 PostCSS 插件** */
+@import "tailwindcss";
+
 /* ⚠️ **UI 包的样式** —— ⚠️ **必须用 exports 别名，不能写 src 路径** */
 @import "@scholarspace/ui/styles.css";
 
 /* ⚠️ **认证组件包的样式** —— ⚠️ **同理，走 exports 别名 **。 */
 @import "@scholarspace/identity-ui/styles.css";
-
-/* ⚠️ **Tailwind** —— ⚠️ **Next.js 走 PostCSS 插件** */
-@import "tailwindcss";
 
 /* ⚠️ **扫描范围** —— ⚠️ **相对于本文件** */
 @source "../src";

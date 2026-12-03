@@ -17,7 +17,7 @@
  */
 
 import { AuthPanel, SignUpForm } from '@scholarspace/identity-ui';
-import { AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
+import { AuthFooter, AuthPage, SiteBrand, useTranslate } from '@scholarspace/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -45,7 +45,7 @@ export function OnboardingScreen() {
   );
 
   return (
-    <AuthPage brand={<SiteBrand />} footer={<span>© 2026 ScholarSpace</span>}>
+    <AuthPage brand={<SiteBrand />} footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}>
       <AuthPanel
         title={t('identity.title.completeProfile')}
         description={t('identity.subtitle.completeProfile')}

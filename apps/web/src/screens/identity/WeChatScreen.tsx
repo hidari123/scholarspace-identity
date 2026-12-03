@@ -17,7 +17,7 @@
  */
 
 import { WeChatQrCode } from '@scholarspace/identity-ui';
-import { AuthPage, SiteBrand } from '@scholarspace/ui';
+import { AuthFooter, AuthPage, SiteBrand } from '@scholarspace/ui';
 import { useCallback } from 'react';
 
 import { api, loadWeChatSdk } from '../../api';
@@ -47,7 +47,7 @@ export function WeChatScreen() {
   }, []);
 
   return (
-    <AuthPage brand={<SiteBrand />} footer={<span>© 2026 ScholarSpace</span>}>
+    <AuthPage brand={<SiteBrand />} footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}>
       <WeChatQrCode
         onFetchAuthorize={handleFetchAuthorize}
         loadSdk={loadWeChatSdk}
