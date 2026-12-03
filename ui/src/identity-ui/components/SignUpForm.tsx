@@ -54,7 +54,15 @@ export interface SignUpFormProps {
   /** 切换到登录。 */
   onSwitchToSignIn?: () => void;
   /** 第三方注册回调。 */
-  onThirdParty?: (method: 'wechat' | 'google' | 'github') => void;
+  /**
+   * 第三方注册回调。
+   *
+   * ⚠️ **可以是 async **——
+   *   ** 第三方登录要先「取授权地址」再跳 **，
+   *   ** 而取地址是个网络请求 **。
+   *   ** 返回值：成功返回 undefined，失败返回错误码（i18n key）**。
+   */
+  onThirdParty?: (method: 'wechat' | 'google' | 'github') => void | Promise<string | undefined>;
   /** 发送邮箱验证码。 */
   onSendEmailCode?: (email: string) => Promise<void>;
   /** 初始方式。 */
@@ -133,6 +141,35 @@ export function SignUpForm({
   }, [form, onSendEmailCode]);
 
   const busy = loading || submitting;
+
+  /**
+   * 第三方注册的点击处理。
+   *
+   * ⚠️ **跟登录页同一套逻辑 **——
+   *   ** 先取授权地址 **，
+   *   ** 期间按钮显示 loading **，
+   *   ** 失败显示错误码 **。
+   */
+  const [socialBusy, setSocialBusy] = useState<string | undefined>(undefined);
+
+  const handleThirdParty = useCallback(
+    async (method: 'wechat' | 'google' | 'github') => {
+      if (!onThirdParty) return;
+
+      setErrorKey(undefined);
+      setSocialBusy(method);
+
+      try {
+        const failure = await onThirdParty(method);
+        if (failure) setErrorKey(failure);
+      } catch {
+        setErrorKey('identity.error.network');
+      } finally {
+        setSocialBusy(undefined);
+      }
+    },
+    [onThirdParty],
+  );
 
   return (
     <Space orientation="vertical" size="middle" className="id-full">
@@ -274,19 +311,28 @@ export function SignUpForm({
               key: 'wechat',
               label: t('identity.action.wechat'),
               icon: authIcon('wechat'),
-              onClick: () => onThirdParty('wechat'),
+              brand: 'wechat',
+              onClick: () => void handleThirdParty('wechat'),
+              disabled: socialBusy !== undefined,
+              loading: socialBusy === 'wechat',
             },
             {
               key: 'google',
               label: t('identity.action.google'),
               icon: authIcon('google'),
-              onClick: () => onThirdParty('google'),
+              brand: 'google',
+              onClick: () => void handleThirdParty('google'),
+              disabled: socialBusy !== undefined,
+              loading: socialBusy === 'google',
             },
             {
               key: 'github',
               label: t('identity.action.github'),
               icon: authIcon('github'),
-              onClick: () => onThirdParty('github'),
+              brand: 'github',
+              onClick: () => void handleThirdParty('github'),
+              disabled: socialBusy !== undefined,
+              loading: socialBusy === 'github',
             },
           ]}
         />

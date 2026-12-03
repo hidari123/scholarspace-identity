@@ -39,6 +39,33 @@ import type { ReactNode } from 'react';
  */
 type SocialButtonVariant = 'primary' | 'default' | 'text' | 'link';
 
+/**
+ * 第三方品牌色。
+ *
+ * ======================================================================
+ * 为什么用「实心品牌色」而不是「描边」
+ * ======================================================================
+ *
+ * ** 三个按钮竖排挨在一起 **——
+ *   ** 描边的话就是三条彩线 **，
+ *   ** 实心才一眼分得出哪个是哪个品牌 **。
+ *
+ * ** 颜色是官方品牌色 **——
+ * ```
+ * 微信   #07C160  微信绿
+ * Google #4285F4  Google 蓝
+ * GitHub #24292F  GitHub 墨黑
+ * ```
+ */
+const BRAND_COLORS = {
+  wechat: '#07C160',
+  google: '#4285F4',
+  github: '#24292F',
+} as const;
+
+/** 品牌名。 */
+export type SocialBrand = keyof typeof BRAND_COLORS;
+
 export interface SocialButtonItem {
   /** 唯一 key。 */
   key: string;
@@ -50,8 +77,16 @@ export interface SocialButtonItem {
   icon?: ReactNode | undefined;
   /** 按钮类型 —— ** 默认 `default`（描边）**。 */
   variant?: SocialButtonVariant | undefined;
+  /**
+   * ** 品牌色 **——
+   *   ** 传了就是「实心品牌色」按钮 **，
+   *   ** 没传就是普通描边按钮 **。
+   */
+  brand?: SocialBrand | undefined;
   /** 禁用。 */
   disabled?: boolean | undefined;
+  /** 加载中 —— ** 正在处理这个按钮 **。 */
+  loading?: boolean | undefined;
 }
 
 export interface SocialButtonsProps {
@@ -76,8 +111,11 @@ export function SocialButtons({ items, className }: SocialButtonsProps) {
           key={item.key}
           //  ** 全宽 **——** 竖排大靶子 **。
           block
-          variant={item.variant ?? 'default'}
+          variant={item.brand ? 'default' : (item.variant ?? 'default')}
+          //  ** 品牌色 **——** 传了就变成实心品牌色按钮 **。
+          {...(item.brand ? { brand: BRAND_COLORS[item.brand] } : {})}
           disabled={item.disabled ?? false}
+          loading={item.loading ?? false}
           onClick={item.onClick}
           //  ** 图标 + 文案在同一行 **——
           //   ** AntD 的 Button 会给 icon 加间距 **。

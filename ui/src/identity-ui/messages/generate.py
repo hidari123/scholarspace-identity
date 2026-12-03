@@ -158,7 +158,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "驗證碼無效或已過期",
         "identity.error.rateLimited": "嘗試次數過多，請稍後再試",
         "identity.error.serverError": "服務出錯了，請稍後再試",
-    },
+
+        'identity.error.oauthNotConfigured': '這個登入方式還沒設定，請先用電子郵件登入',
+        'identity.error.oauthFailed': '第三方授權失敗，請重試',
+        'identity.error.invalidState': '登入狀態已失效，請重新發起',
+        'identity.error.oauthNotConfigured': '這個登入方式還沒設定，請先用電郵登入',
+        'identity.error.oauthFailed': '第三方授權失敗，請重試',
+        'identity.error.invalidState': '登入狀態已失效，請重新發起',    },
     "zh-HK": {
         "identity.title.signIn": "登入",
         "identity.title.signUp": "註冊",
@@ -358,7 +364,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "確認コードが無効か、有効期限が切れています",
         "identity.error.rateLimited": "試行回数が多すぎます。しばらくしてからお試しください",
         "identity.error.serverError": "サーバーエラーが発生しました。しばらくしてからお試しください",
-    },
+
+        'identity.error.oauthNotConfigured': 'このログイン方法はまだ設定されていません。メールでお試しください',
+        'identity.error.oauthFailed': '外部認証に失敗しました。もう一度お試しください',
+        'identity.error.invalidState': 'ログインの有効期限が切れました。やり直してください',    },
     "ko-KR": {
         "identity.title.signIn": "로그인",
         "identity.title.signUp": "회원가입",
@@ -458,7 +467,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "인증 코드가 유효하지 않거나 만료되었습니다",
         "identity.error.rateLimited": "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요",
         "identity.error.serverError": "서버 오류가 발생했습니다. 잠시 후 다시 시도하세요",
-    },
+
+        'identity.error.oauthNotConfigured': '이 로그인 방식은 아직 설정되지 않았습니다. 이메일로 로그인해 주세요',
+        'identity.error.oauthFailed': '외부 인증에 실패했습니다. 다시 시도해 주세요',
+        'identity.error.invalidState': '로그인 요청이 만료되었습니다. 다시 시도해 주세요',    },
     "fr-FR": {
         "identity.title.signIn": "Se connecter",
         "identity.title.signUp": "S'inscrire",
@@ -558,7 +570,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "Code de vérification invalide ou expiré",
         "identity.error.rateLimited": "Trop de tentatives. Réessayez plus tard.",
         "identity.error.serverError": "Erreur du serveur. Réessayez plus tard.",
-    },
+
+        'identity.error.oauthNotConfigured': "Cette méthode de connexion n'est pas encore configurée — utilisez l'email",
+        'identity.error.oauthFailed': "L'autorisation tierce a échoué. Veuillez réessayer.",
+        'identity.error.invalidState': 'Votre demande de connexion a expiré. Veuillez recommencer.',    },
     "de-DE": {
         "identity.title.signIn": "Anmelden",
         "identity.title.signUp": "Registrieren",
@@ -658,7 +673,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "Bestätigungscode ungültig oder abgelaufen",
         "identity.error.rateLimited": "Zu viele Versuche. Bitte später erneut versuchen.",
         "identity.error.serverError": "Serverfehler. Bitte später erneut versuchen.",
-    },
+
+        'identity.error.oauthNotConfigured': 'Diese Anmeldemethode ist noch nicht konfiguriert — bitte E-Mail verwenden',
+        'identity.error.oauthFailed': 'Die Drittanbieter-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.',
+        'identity.error.invalidState': 'Ihre Anmeldeanfrage ist abgelaufen. Bitte erneut beginnen.',    },
     "es-ES": {
         "identity.title.signIn": "Iniciar sesión",
         "identity.title.signUp": "Registrarse",
@@ -758,7 +776,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "Código de verificación no válido o caducado",
         "identity.error.rateLimited": "Demasiados intentos. Inténtalo más tarde.",
         "identity.error.serverError": "Error del servidor. Inténtalo más tarde.",
-    },
+
+        'identity.error.oauthNotConfigured': 'Este método de acceso aún no está configurado: usa el correo electrónico',
+        'identity.error.oauthFailed': 'La autorización de terceros falló. Inténtalo de nuevo.',
+        'identity.error.invalidState': 'Tu solicitud de acceso expiró. Vuelve a empezar.',    },
     "pt-BR": {
         "identity.title.signIn": "Entrar",
         "identity.title.signUp": "Cadastrar-se",
@@ -858,7 +879,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "Código de verificação inválido ou expirado",
         "identity.error.rateLimited": "Muitas tentativas. Tente novamente mais tarde",
         "identity.error.serverError": "Erro no servidor. Tente novamente mais tarde.",
-    },
+
+        'identity.error.oauthNotConfigured': 'Este método de login ainda não foi configurado — use o e-mail',
+        'identity.error.oauthFailed': 'A autorização de terceiros falhou. Tente novamente.',
+        'identity.error.invalidState': 'Sua solicitação de login expirou. Comece de novo.',    },
     "ru-RU": {
         "identity.title.signIn": "Войти",
         "identity.title.signUp": "Регистрация",
@@ -958,7 +982,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.invalidCode": "Неверный или просроченный код",
         "identity.error.rateLimited": "Слишком много попыток. Повторите позже",
         "identity.error.serverError": "Ошибка сервера. Повторите позже",
-    },
+
+        'identity.error.oauthNotConfigured': 'Этот способ входа ещё не настроен — используйте почту',
+        'identity.error.oauthFailed': 'Авторизация через сторонний сервис не удалась. Попробуйте позже',
+        'identity.error.invalidState': 'Срок действия запроса на вход истёк. Начните заново',    },
     "ar-EG": {
         "identity.title.signIn": "تسجيل الدخول",
         "identity.title.signUp": "إنشاء حساب",
@@ -1056,9 +1083,18 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "identity.error.weakPassword": "كلمة المرور ضعيفة جدًا. اختر كلمة أطول.",
         "identity.error.invalidEmail": "البريد الإلكتروني غير صالح",
         "identity.error.invalidCode": "رمز التحقق غير صالح أو منتهي الصلاحية",
+        "identity.error.oauthNotConfigured": 'This sign-in method is not configured yet — use email for now',
+        "identity.error.oauthFailed": 'Third-party authorization failed. Please try again.',
+        "identity.error.invalidState": 'Your sign-in request expired. Please start over.',
+        "identity.error.oauthNotConfigured": '这个登录方式还没配置，请先用邮箱登录',
+        "identity.error.oauthFailed": '第三方授权失败，请重试',
+        "identity.error.invalidState": '登录状态已失效，请重新发起',
         "identity.error.rateLimited": "محاولات كثيرة. يرجى المحاولة لاحقًا",
         "identity.error.serverError": "خطأ في الخادم. يرجى المحاولة لاحقًا",
-    },
+
+        'identity.error.oauthNotConfigured': 'طريقة تسجيل الدخول هذه غير مُعدّة بعد — استخدم البريد الإلكتروني',
+        'identity.error.oauthFailed': 'فشل التفويض من طرف ثالث. يرجى المحاولة مرة أخرى.',
+        'identity.error.invalidState': 'انتهت صلاحية طلب تسجيل الدخول. يرجى البدء من جديد.',    },
 }
 
 # 各语言的导出变量名与显示名

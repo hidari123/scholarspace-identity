@@ -120,4 +120,8 @@ export const enUS = {
   'identity.error.invalidCode': 'Invalid or expired verification code',
   'identity.error.rateLimited': 'Too many attempts. Please try again later.',
   'identity.error.serverError': 'Something went wrong on our side. Please try again later.',
+  'identity.error.invalidState': 'Your sign-in request expired. Please start over.',
+  'identity.error.oauthFailed': 'Third-party authorization failed. Please try again.',
+  'identity.error.oauthNotConfigured':
+    'This sign-in method is not configured yet — use email for now',
 } as const;

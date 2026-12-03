@@ -108,4 +108,8 @@ export const esES = {
   'identity.error.invalidCode': 'Código de verificación no válido o caducado',
   'identity.error.rateLimited': 'Demasiados intentos. Inténtalo más tarde.',
   'identity.error.serverError': 'Error del servidor. Inténtalo más tarde.',
+  'identity.error.invalidState': 'Tu solicitud de acceso expiró. Vuelve a empezar.',
+  'identity.error.oauthFailed': 'La autorización de terceros falló. Inténtalo de nuevo.',
+  'identity.error.oauthNotConfigured':
+    'Este método de acceso aún no está configurado: usa el correo electrónico',
 } as const;

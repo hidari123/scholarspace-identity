@@ -107,4 +107,8 @@ export const arEG = {
   'identity.error.invalidCode': 'رمز التحقق غير صالح أو منتهي الصلاحية',
   'identity.error.rateLimited': 'محاولات كثيرة. يرجى المحاولة لاحقًا',
   'identity.error.serverError': 'خطأ في الخادم. يرجى المحاولة لاحقًا',
+  'identity.error.invalidState': 'انتهت صلاحية طلب تسجيل الدخول. يرجى البدء من جديد.',
+  'identity.error.oauthFailed': 'فشل التفويض من طرف ثالث. يرجى المحاولة مرة أخرى.',
+  'identity.error.oauthNotConfigured':
+    'طريقة تسجيل الدخول هذه غير مُعدّة بعد — استخدم البريد الإلكتروني',
 } as const;

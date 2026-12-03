@@ -107,4 +107,8 @@ export const ptBR = {
   'identity.error.invalidCode': 'Código de verificação inválido ou expirado',
   'identity.error.rateLimited': 'Muitas tentativas. Tente novamente mais tarde',
   'identity.error.serverError': 'Erro no servidor. Tente novamente mais tarde.',
+  'identity.error.invalidState': 'Sua solicitação de login expirou. Comece de novo.',
+  'identity.error.oauthFailed': 'A autorização de terceiros falhou. Tente novamente.',
+  'identity.error.oauthNotConfigured':
+    'Este método de login ainda não foi configurado — use o e-mail',
 } as const;

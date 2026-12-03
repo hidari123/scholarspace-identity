@@ -121,4 +121,7 @@ export const zhCN = {
   'identity.error.invalidCode': '验证码无效或已过期',
   'identity.error.rateLimited': '尝试次数过多，请稍后再试',
   'identity.error.serverError': '服务出错了，请稍后再试',
+  'identity.error.invalidState': '登录状态已失效，请重新发起',
+  'identity.error.oauthFailed': '第三方授权失败，请重试',
+  'identity.error.oauthNotConfigured': '这个登录方式还没配置，请先用邮箱登录',
 } as const;

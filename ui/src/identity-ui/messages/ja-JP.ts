@@ -112,4 +112,8 @@ export const jaJP = {
   'identity.error.invalidCode': '確認コードが無効か、有効期限が切れています',
   'identity.error.rateLimited': '試行回数が多すぎます。しばらくしてからお試しください',
   'identity.error.serverError': 'サーバーエラーが発生しました。しばらくしてからお試しください',
+  'identity.error.invalidState': 'ログインの有効期限が切れました。やり直してください',
+  'identity.error.oauthFailed': '外部認証に失敗しました。もう一度お試しください',
+  'identity.error.oauthNotConfigured':
+    'このログイン方法はまだ設定されていません。メールでお試しください',
 } as const;

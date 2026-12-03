@@ -113,4 +113,9 @@ export const deDE = {
   'identity.error.invalidCode': 'Bestätigungscode ungültig oder abgelaufen',
   'identity.error.rateLimited': 'Zu viele Versuche. Bitte später erneut versuchen.',
   'identity.error.serverError': 'Serverfehler. Bitte später erneut versuchen.',
+  'identity.error.invalidState': 'Ihre Anmeldeanfrage ist abgelaufen. Bitte erneut beginnen.',
+  'identity.error.oauthFailed':
+    'Die Drittanbieter-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.',
+  'identity.error.oauthNotConfigured':
+    'Diese Anmeldemethode ist noch nicht konfiguriert — bitte E-Mail verwenden',
 } as const;

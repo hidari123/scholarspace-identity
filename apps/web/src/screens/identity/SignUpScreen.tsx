@@ -43,13 +43,23 @@ export function SignUpScreen() {
     [router],
   );
 
+  // ⚠️ **第三方注册 —— 先拿授权地址，再跳**
+  //   ** 跟登录页同一套逻辑 **——
+  //   ** 失败返回错误码，** 交给表单显示 **。
   const handleThirdParty = useCallback(
-    (method: 'wechat' | 'google' | 'github') => {
+    async (method: 'wechat' | 'google' | 'github') => {
       if (method === 'wechat') {
         router.push('/wechat');
-        return;
+        return undefined;
       }
-      window.location.href = api.oauthUrl(method);
+
+      const authorizeUrl = await api.fetchOAuthAuthorize(method);
+      if (!authorizeUrl || authorizeUrl.startsWith('identity.')) {
+        return authorizeUrl ?? 'identity.error.unknown';
+      }
+
+      window.location.href = authorizeUrl;
+      return undefined;
     },
     [router],
   );

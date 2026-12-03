@@ -106,4 +106,8 @@ export const koKR = {
   'identity.error.invalidCode': '인증 코드가 유효하지 않거나 만료되었습니다',
   'identity.error.rateLimited': '시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요',
   'identity.error.serverError': '서버 오류가 발생했습니다. 잠시 후 다시 시도하세요',
+  'identity.error.invalidState': '로그인 요청이 만료되었습니다. 다시 시도해 주세요',
+  'identity.error.oauthFailed': '외부 인증에 실패했습니다. 다시 시도해 주세요',
+  'identity.error.oauthNotConfigured':
+    '이 로그인 방식은 아직 설정되지 않았습니다. 이메일로 로그인해 주세요',
 } as const;

@@ -42,6 +42,15 @@ function toMessageKey(code: string): string {
     invalid_code: 'identity.error.invalidCode',
     rate_limited: 'identity.error.rateLimited',
     server_error: 'identity.error.serverError',
+    //  ** 密码策略（后端 `PasswordPolicyError` 的 code）** ——
+    password_too_short: 'identity.error.passwordTooShort',
+    password_too_long: 'identity.error.passwordTooLong',
+    password_too_common: 'identity.error.passwordTooCommon',
+    //  ** 第三方授权 **——
+    oauth_failed: 'identity.error.oauthFailed',
+    invalid_state: 'identity.error.invalidState',
+    unknown_provider: 'identity.error.oauthNotConfigured',
+    provider_not_configured: 'identity.error.oauthNotConfigured',
   };
 
   return known[code] ?? 'identity.error.unknown';
@@ -54,8 +63,14 @@ function toMessageKey(code: string): string {
  * @returns i18n key
  */
 async function readError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => ({}))) as { code?: string };
-  return toMessageKey(body.code ?? 'server_error');
+  const body = (await response.json().catch(() => ({}))) as {
+    code?: string;
+    detail?: { code?: string };
+  };
+  //  ** 兼容两种形状 **——
+  //   ** 万一后端没挂那个处理器，** 也不至于丢掉具体错误码 **。
+  const code = body.code ?? body.detail?.code ?? 'server_error';
+  return toMessageKey(code);
 }
 
 /** 微信授权信息。 */
@@ -230,24 +245,58 @@ export const api = {
 
       if (!response.ok) return undefined;
 
-      const body = (await response.json()) as Partial<WeChatAuthorize>;
-      if (!body.authorizeUrl || !body.state) return undefined;
+      const body = (await response.json()) as {
+        authorize_url?: string;
+        authorizeUrl?: string;
+        state?: string;
+      };
+      //  ** 后端是 snake_case **（** 跟 admin 接口一致 **）
+      const url = body.authorize_url ?? body.authorizeUrl;
+      if (!url || !body.state) return undefined;
 
-      return { authorizeUrl: body.authorizeUrl, state: body.state };
+      return { authorizeUrl: url, state: body.state };
     } catch {
       return undefined;
     }
   },
 
   /**
-   * OAuth 授权地址。
+   * 取第三方授权地址。
    *
-   * @param provider - 提供方（google / github）
-   * @returns 授权地址
+   * ⚠️ **为什么先取再跳，而不是直接拼 URL 跳过去**——
+   *   ** 直接拼的话，** 拿不到「为什么失败」的信息 **：
+   *   ** 后端没起 → 浏览器直接报「无法访问此网站」**，
+   *   ** 第三方没配 → 跳到一个不存在的域名 **，
+   *   ** 用户看到的都是「网络错误」，** 什么线索都没有 **。
+   *
+   *   ** 先 fetch 一下 **，
+   *   ** 成功就拿到带 state 的地址 **，
+   *   ** 失败就返回错误码 **，** 前端显示成一条明确的提示 **。
+   *
+   * @param provider - 提供方（google / github / wechat）
+   * @returns 授权地址；失败返回 i18n key
    */
-  oauthUrl(provider: 'google' | 'github'): string {
+  async fetchOAuthAuthorize(provider: 'google' | 'github' | 'wechat'): Promise<string | undefined> {
     const origin = typeof window === 'undefined' ? '' : window.location.origin;
     const redirect = `${origin}/oauth/${provider}`;
-    return `${BASE}/api/v1/auth/oauth/${provider}/authorize?redirect_uri=${encodeURIComponent(redirect)}`;
+
+    try {
+      const response = await fetch(
+        `${BASE}/api/v1/auth/oauth/${provider}/authorize?redirect_uri=${encodeURIComponent(redirect)}`,
+        { credentials: 'include' },
+      );
+
+      if (!response.ok) return await readError(response);
+
+      const body = (await response.json()) as { authorize_url?: string; authorizeUrl?: string };
+      //  ** 后端用的是 snake_case **（** 跟现有的 admin 接口一致 **），
+      //   ** camelCase 也认一下 **，** 万一以后换实现 **。
+      const url = body.authorize_url ?? body.authorizeUrl;
+      if (!url) return 'identity.error.unknown';
+
+      return url;
+    } catch {
+      return 'identity.error.network';
+    }
   },
 };

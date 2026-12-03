@@ -109,4 +109,8 @@ export const frFR = {
   'identity.error.invalidCode': 'Code de vérification invalide ou expiré',
   'identity.error.rateLimited': 'Trop de tentatives. Réessayez plus tard.',
   'identity.error.serverError': 'Erreur du serveur. Réessayez plus tard.',
+  'identity.error.invalidState': 'Votre demande de connexion a expiré. Veuillez recommencer.',
+  'identity.error.oauthFailed': "L'autorisation tierce a échoué. Veuillez réessayer.",
+  'identity.error.oauthNotConfigured':
+    "Cette méthode de connexion n'est pas encore configurée — utilisez l'email",
 } as const;

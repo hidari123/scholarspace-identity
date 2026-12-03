@@ -46,14 +46,30 @@ export function SignInScreen() {
     [router],
   );
 
-  // ⚠️ **第三方登录 —— 跳到 OAuth 端点**
+  // ⚠️ **第三方登录 —— 先拿授权地址，再跳**
+  //   ** 不能直接拼 URL 跳过去 **——
+  //   ** 后端没起 / 第三方没配的话，
+  //   ** 用户看到的只有「无法访问此网站」**，** 什么线索都没有 **。
+  //   ** 先 fetch 一下，** 成功了才跳 **，
+  //   ** 失败就把错误码返回给表单 **，** 表单显示成一条提示 **。
   const handleThirdParty = useCallback(
-    (method: 'wechat' | 'google' | 'github') => {
+    async (method: 'wechat' | 'google' | 'github') => {
       if (method === 'wechat') {
         router.push('/wechat');
-        return;
+        return undefined;
       }
-      window.location.href = api.oauthUrl(method);
+
+      const authorizeUrl = await api.fetchOAuthAuthorize(method);
+
+      //  ** 返回的是错误码（i18n key）** ——
+      //   ** 交给表单显示 **，** 不跳走 **——
+      //   ** 跳走的话用户会丢掉已经填的邮箱和密码 **。
+      if (!authorizeUrl || authorizeUrl.startsWith('identity.')) {
+        return authorizeUrl ?? 'identity.error.unknown';
+      }
+
+      window.location.href = authorizeUrl;
+      return undefined;
     },
     [router],
   );
