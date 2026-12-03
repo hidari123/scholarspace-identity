@@ -48,6 +48,7 @@
   "dependencies": {
     "@ant-design/cssinjs": "~2.1.2",
     "@ant-design/cssinjs-utils": "^2.1.2",
+    "@ant-design/icons": "^6.3.4",
     "@scholarspace/ui": "workspace:*",
     "antd": "6.7.2",
     "dayjs": "1.11.13",

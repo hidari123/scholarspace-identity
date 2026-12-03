@@ -14,7 +14,6 @@ import {
   Checkbox,
   AntdDivider as Divider,
   Form,
-  IconUser,
   AntdInput as Input,
   Space,
   Tabs,
@@ -24,6 +23,7 @@ import { useCallback, useState } from 'react';
 
 import { type SignInFormValues, type SignInMethod, validateSignInForm } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
+import { authIcon } from './auth-icons';
 import { type SocialButtonItem, SocialButtons } from './SocialButtons';
 
 export interface SignInFormProps {
@@ -113,16 +113,31 @@ export function SignInForm({
     socialItems.push({
       key: 'passkey',
       label: t('identity.action.passkey'),
-      icon: <IconUser size={16} />,
+      icon: authIcon('passkey'),
       onClick: onPasskey,
     });
   }
 
   if (onThirdParty) {
     socialItems.push(
-      { key: 'wechat', label: t('identity.action.wechat'), onClick: () => onThirdParty('wechat') },
-      { key: 'google', label: t('identity.action.google'), onClick: () => onThirdParty('google') },
-      { key: 'github', label: t('identity.action.github'), onClick: () => onThirdParty('github') },
+      {
+        key: 'wechat',
+        label: t('identity.action.wechat'),
+        icon: authIcon('wechat'),
+        onClick: () => onThirdParty('wechat'),
+      },
+      {
+        key: 'google',
+        label: t('identity.action.google'),
+        icon: authIcon('google'),
+        onClick: () => onThirdParty('google'),
+      },
+      {
+        key: 'github',
+        label: t('identity.action.github'),
+        icon: authIcon('github'),
+        onClick: () => onThirdParty('github'),
+      },
     );
   }
 
@@ -155,6 +170,7 @@ export function SignInForm({
             rules={[{ required: true, message: t('identity.error.emailRequired') }]}
           >
             <Input
+              prefix={authIcon('mail')}
               placeholder={t('identity.field.emailPlaceholder')}
               autoComplete="email"
               inputMode="email"
@@ -167,6 +183,7 @@ export function SignInForm({
             rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
           >
             <Input.Password
+              prefix={authIcon('lock')}
               placeholder={t('identity.field.passwordPlaceholder')}
               autoComplete="current-password"
             />
@@ -180,6 +197,7 @@ export function SignInForm({
             rules={[{ required: true, message: t('identity.error.phoneRequired') }]}
           >
             <Input
+              prefix={authIcon('phone')}
               placeholder={t('identity.field.phonePlaceholder')}
               autoComplete="tel"
               inputMode="tel"

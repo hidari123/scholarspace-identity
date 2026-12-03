@@ -30,6 +30,7 @@ import {
 import { useCallback, useState } from 'react';
 
 import { validatePassword } from '../validation';
+import { authIcon } from './auth-icons';
 import { PasswordStrength } from './PasswordStrength';
 
 export interface ResetPasswordFormProps {
@@ -154,6 +155,7 @@ export function ResetPasswordForm({
         rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
       >
         <Input.Password
+          prefix={authIcon('lock')}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder={t('identity.field.passwordPlaceholder')}

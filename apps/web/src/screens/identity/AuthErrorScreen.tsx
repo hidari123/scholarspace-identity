@@ -67,7 +67,7 @@ function AuthErrorScreenContent() {
         title={t('identity.title.authError')}
         description={t('identity.subtitle.authError')}
       >
-        <Alert type="error" showIcon message={t('identity.error.authFailed')} className="mb-4" />
+        <Alert type="error" showIcon title={t('identity.error.authFailed')} className="mb-4" />
         <button
           type="button"
           className="cursor-pointer border-none bg-none p-0 text-[12.5px] text-[var(--color-text-link)]"

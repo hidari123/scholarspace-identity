@@ -34,6 +34,7 @@ import {
   validateSignUpForm,
 } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
+import { authIcon } from './auth-icons';
 import { PasswordStrength } from './PasswordStrength';
 import { SocialButtons } from './SocialButtons';
 
@@ -165,7 +166,7 @@ export function SignUpForm({
               label={t('identity.field.email')}
               rules={[{ required: true, message: t('identity.error.emailRequired') }]}
             >
-              <Input placeholder={t('identity.field.emailPlaceholder')} />
+              <Input prefix={authIcon('mail')} placeholder={t('identity.field.emailPlaceholder')} />
             </Form.Item>
 
             <Form.Item name="code" label={t('identity.field.code')}>
@@ -188,7 +189,11 @@ export function SignUpForm({
                   label={t('identity.field.email')}
                   rules={[{ required: true, message: t('identity.error.emailRequired') }]}
                 >
-                  <Input placeholder={t('identity.field.emailPlaceholder')} autoComplete="email" />
+                  <Input
+                    prefix={authIcon('mail')}
+                    placeholder={t('identity.field.emailPlaceholder')}
+                    autoComplete="email"
+                  />
                 </Form.Item>
 
                 <Form.Item
@@ -197,6 +202,7 @@ export function SignUpForm({
                   rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
                 >
                   <Input.Password
+                    prefix={authIcon('lock')}
                     placeholder={t('identity.field.passwordPlaceholder')}
                     autoComplete="new-password"
                   />
@@ -239,7 +245,7 @@ export function SignUpForm({
                     }),
                   ]}
                 >
-                  <Input.Password autoComplete="new-password" />
+                  <Input.Password prefix={authIcon('lock')} autoComplete="new-password" />
                 </Form.Item>
               </>
             ) : null}
@@ -267,16 +273,19 @@ export function SignUpForm({
             {
               key: 'wechat',
               label: t('identity.action.wechat'),
+              icon: authIcon('wechat'),
               onClick: () => onThirdParty('wechat'),
             },
             {
               key: 'google',
               label: t('identity.action.google'),
+              icon: authIcon('google'),
               onClick: () => onThirdParty('google'),
             },
             {
               key: 'github',
               label: t('identity.action.github'),
+              icon: authIcon('github'),
               onClick: () => onThirdParty('github'),
             },
           ]}

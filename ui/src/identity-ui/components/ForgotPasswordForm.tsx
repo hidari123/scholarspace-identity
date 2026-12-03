@@ -30,6 +30,7 @@ import { useCallback, useState } from 'react';
 
 import { validateEmail } from '../validation';
 import { AuthSwitchLink } from './AuthSwitchLink';
+import { authIcon } from './auth-icons';
 
 export interface ForgotPasswordFormProps {
   /**
@@ -131,6 +132,7 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
         rules={[{ required: true, message: t('identity.error.emailRequired') }]}
       >
         <Input
+          prefix={authIcon('mail')}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder={t('identity.field.emailPlaceholder')}
