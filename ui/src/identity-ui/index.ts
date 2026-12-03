@@ -23,6 +23,7 @@
  * - ** 校验函数 ** —— 走 `@scholarspace/identity-ui/validation`。
  */
 export { AuthPanel, type AuthPanelProps } from './components/AuthPanel';
+export { AuthSwitchLink, type AuthSwitchLinkProps } from './components/AuthSwitchLink';
 export { ForgotPasswordForm, type ForgotPasswordFormProps } from './components/ForgotPasswordForm';
 export { OtpInput, type OtpInputProps } from './components/OtpInput';
 export { OtpVerifyForm, type OtpVerifyFormProps } from './components/OtpVerifyForm';

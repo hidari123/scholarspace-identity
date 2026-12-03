@@ -67,38 +67,30 @@ export function AuthPanel({
   className,
 }: AuthPanelProps) {
   return (
-    <div className={['flex w-full flex-col', className ?? ''].filter(Boolean).join(' ')}>
+    <div className={['id-panel', className ?? ''].filter(Boolean).join(' ')}>
       {/* 标题 */}
-      <Typography.Title level={3} className="!mb-1.5 !text-xl !font-bold">
+      <Typography.Title level={3} className="id-panel-title">
         {title}
       </Typography.Title>
 
       {/* 副标题 */}
       {description ? (
-        <Typography.Paragraph className="ss-text-tertiary !mb-5 !text-[13px]">
+        <Typography.Paragraph className="id-panel-description ss-text-tertiary">
           {description}
         </Typography.Paragraph>
       ) : null}
 
       {/* 主体 */}
-      <div className="flex flex-col">{children}</div>
+      <div className="id-panel-body">{children}</div>
 
       {/* 第三方登录分隔线 */}
-      {dividerText ? <Divider className="!my-5 !text-xs">{dividerText}</Divider> : null}
+      {dividerText ? <Divider className="id-divider">{dividerText}</Divider> : null}
 
       {/* 底部切换 */}
-      {footer ? (
-        <div className="mt-5 border-t border-[var(--color-border-subtle)] pt-4 text-center text-[13px] text-[var(--color-text-tertiary)]">
-          {footer}
-        </div>
-      ) : null}
+      {footer ? <div className="id-panel-footer">{footer}</div> : null}
 
       {/* 法律条款 —— 永远在最下面，字号最小但必须可见 */}
-      {legal ? (
-        <div className="mt-4 text-center text-[11px] leading-relaxed text-[var(--color-text-quaternary)]">
-          {legal}
-        </div>
-      ) : null}
+      {legal ? <div className="id-panel-legal">{legal}</div> : null}
     </div>
   );
 }

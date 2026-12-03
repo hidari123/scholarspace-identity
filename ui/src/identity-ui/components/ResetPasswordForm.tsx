@@ -118,7 +118,7 @@ export function ResetPasswordForm({
   //   ** 告诉用户「其他设备已登出」**。
   if (done) {
     return (
-      <div className="flex flex-col">
+      <div className="id-col">
         <Alert
           type="success"
           showIcon
@@ -128,7 +128,7 @@ export function ResetPasswordForm({
         <Button
           type="primary"
           block
-          className="mt-4"
+          className="id-mt-4"
           onClick={() => {
             window.location.href = '/';
           }}
@@ -173,7 +173,7 @@ export function ResetPasswordForm({
               veryStrong: t('identity.strength.veryStrong'),
             }}
             hint={t('identity.strength.hint')}
-            className="mb-4"
+            className="id-mb-4"
           />
         )}
       </Form.Item>
@@ -198,7 +198,7 @@ export function ResetPasswordForm({
         />
       </Form.Item>
 
-      <Typography.Paragraph className="ss-text-tertiary !mb-4 !text-[12px]">
+      <Typography.Paragraph className="id-paragraph-sm ss-text-tertiary">
         {t('identity.hint.resetInvalidatesSessions')}
       </Typography.Paragraph>
 

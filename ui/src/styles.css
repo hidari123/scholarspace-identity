@@ -2,19 +2,27 @@
  * 认证组件的样式表。
  *
  * ======================================================================
- * 为什么是「普通 CSS class」而不是 Tailwind 工具类
+ * 为什么这个包不用 Tailwind 工具类
  * ======================================================================
  *
- * ** 这个包不在 app 目录里 **——
- *   ** Tailwind 的 `@source` 扫不到这里的类名 **，
- *   ** 用了任意值工具类（`text-[12px]`、`min-h-[200px]`）就会失效 **。
+ * ** 这个包不在宿主 app 的目录里 **——
+ *   ** Tailwind 的 `@source` 扫不到这里的类名 **。
+ *
+ * ** 实测踩过 **——
+ *   ** `@source` 指到 `../../../ui/src` 也扫不到 **，
+ *   ** `.text-center` 没生成 **，
+ *   ** 「返回登录」链接就贴左边了 **。
+ *
+ * ** 而且就算扫到了也是脆的 **——
+ *   ** 依赖宿主的 `@source` 配置 **，
+ *   ** 别的仓装上这个包还得再配一遍 **。
  *
  * ** 所以跟 `packages/ui` 一样 **——
  *   ** 用「普通 CSS class」 **，
  *   ** 宿主用 `@import` 引进产物 **。
  *
- * ** 命名规范 **—— **`ss-` 前缀 **（** `identity-ui` 包的类名用 `id-` 前缀 **），
- *   ** 避免跟 `packages/ui` 的 `ss-` 类撞车 **。
+ * ** 命名规范 **—— **`id-` 前缀 **（** `packages/ui` 用 `ss-` **），
+ *   ** 避免跟 `packages/ui` 的类撞车 **。
  */
 
 /* ----------------------------------------------------------------------
@@ -63,6 +71,111 @@
 }
 
 /* ----------------------------------------------------------------------
+ * 面板
+ * -------------------------------------------------------------------- */
+
+/** 认证面板 —— 纵向排布。 */
+.id-panel {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+}
+
+/** 面板的标题。 */
+.id-panel-title {
+  margin-bottom: 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/** 面板的副标题。 */
+.id-panel-description {
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+/** 面板的主体。 */
+.id-panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/** 面板底部的切换区 —— 上边框 + 居中。 */
+.id-panel-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 13px;
+  text-align: center;
+  color: var(--color-text-tertiary);
+}
+
+/** 面板底部的法律条款。 */
+.id-panel-legal {
+  margin-top: 16px;
+  font-size: 11px;
+  line-height: 1.625;
+  text-align: center;
+  color: var(--color-text-quaternary);
+}
+
+/* ----------------------------------------------------------------------
+ * 表单
+ * -------------------------------------------------------------------- */
+
+/** 表单里的纵向间距组。 */
+.id-form-stack {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/** 密码输入 + 确认密码那组的紧凑排列。 */
+.id-form-compact {
+  display: flex;
+  width: 100%;
+}
+
+/** 记住我 + 忘记密码 那一行。 */
+.id-form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+/** 表单里的居中链接行。 */
+.id-form-link-row {
+  margin-top: 16px;
+  text-align: center;
+}
+
+/** 紧凑的居中链接行 —— 离上一行近一点。 */
+.id-form-link-row--tight {
+  margin-top: 12px;
+}
+
+/** 强度条 —— 四段。 */
+.id-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.id-strength-bar {
+  display: flex;
+  gap: 4px;
+}
+
+.id-strength-bar > div {
+  height: 3px;
+  flex: 1;
+  border-radius: 9999px;
+  transition: background-color 150ms var(--ease-swift);
+}
+
+/* ----------------------------------------------------------------------
  * 排版
  * -------------------------------------------------------------------- */
 
@@ -79,4 +192,138 @@
 /** 极小文字 —— 11.5px（强度条下面的说明）。 */
 .id-text-2xs {
   font-size: 11.5px;
+}
+
+/** 行内链接 —— 12.5px（忘记密码那种）。 */
+.id-text-link {
+  font-size: 12.5px;
+  color: var(--color-text-link);
+  text-decoration: none;
+}
+
+.id-text-link:hover {
+  text-decoration: underline;
+}
+
+/** 段落 —— 13px，底下留白 16px。 */
+.id-paragraph {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+/** 段落 —— 12px，底下留白 16px。 */
+.id-paragraph-sm {
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+
+/** 面板里的分隔线。 */
+.id-divider {
+  margin: 20px 0;
+  font-size: 12px;
+}
+
+/* ----------------------------------------------------------------------
+ * OTP 输入
+ * -------------------------------------------------------------------- */
+
+/** OTP 六格 —— 居中排列。 */
+.id-otp {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/** OTP 的单格。 */
+.id-otp-cell {
+  width: 42px;
+  padding: 0;
+  border: none;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ----------------------------------------------------------------------
+ * 通用
+ * -------------------------------------------------------------------- */
+
+/** 纵向排布的容器。 */
+.id-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/** 纵向排布 + 8px 间距。 */
+.id-col-gap-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/** 满宽。 */
+.id-full {
+  width: 100%;
+}
+
+/** 底下留白 16px。 */
+.id-mb-4 {
+  margin-bottom: 16px;
+}
+
+/** 底下留白 20px。 */
+.id-mb-5 {
+  margin-bottom: 20px;
+}
+
+/** 上边留白 16px。 */
+.id-mt-4 {
+  margin-top: 16px;
+}
+
+/** 按钮样式的「重发」链接 —— 禁用时变灰。 */
+.id-resend {
+  cursor: pointer;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  color: var(--color-text-link);
+  text-decoration: none;
+}
+
+.id-resend:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-quaternary);
+}
+
+/* ----------------------------------------------------------------------
+ * 切换链接
+ * -------------------------------------------------------------------- */
+
+/**
+ * 认证页的「切换链接」。
+ *
+ * ** 悬停时才显出下划线 **——
+ *   ** 静息时它就是一句话里的一小段 **，
+ *   ** 不是按钮 **（** 按钮的壳会让它跟主按钮抢层级 **）。
+ */
+.id-switch-link {
+  cursor: pointer;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-link);
+  text-decoration: none;
+  transition: opacity var(--duration-fast) var(--ease-swift);
+}
+
+.id-switch-link:hover {
+  text-decoration: underline;
+}
+
+.id-switch-link:active {
+  opacity: 0.7;
 }

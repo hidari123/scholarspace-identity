@@ -33,6 +33,7 @@ import {
   validateEmail,
   validateSignUpForm,
 } from '../validation';
+import { AuthSwitchLink } from './AuthSwitchLink';
 import { PasswordStrength } from './PasswordStrength';
 import { SocialButtons } from './SocialButtons';
 
@@ -133,7 +134,7 @@ export function SignUpForm({
   const busy = loading || submitting;
 
   return (
-    <Space orientation="vertical" size="middle" className="w-full">
+    <Space orientation="vertical" size="middle" className="id-full">
       {step === 'bind-email' ? (
         <Steps
           current={1}
@@ -168,7 +169,7 @@ export function SignUpForm({
             </Form.Item>
 
             <Form.Item name="code" label={t('identity.field.code')}>
-              <Space.Compact className="w-full">
+              <Space.Compact className="id-form-compact">
                 <Input placeholder={t('identity.field.codePlaceholder')} />
                 <Button onClick={handleSendCode} disabled={codeSent}>
                   {codeSent
@@ -220,7 +221,7 @@ export function SignUpForm({
                         veryStrong: t('identity.strength.veryStrong'),
                       }}
                       hint={t('identity.strength.hint')}
-                      className="mb-4"
+                      className="id-mb-4"
                     />
                   )}
                 </Form.Item>
@@ -283,9 +284,11 @@ export function SignUpForm({
       ) : null}
 
       {onSwitchToSignIn ? (
-        <Button type="link" block onClick={onSwitchToSignIn}>
-          {t('identity.action.switchToSignIn')}
-        </Button>
+        <div className="id-form-link-row">
+          <AuthSwitchLink onClick={onSwitchToSignIn}>
+            {t('identity.action.switchToSignIn')}
+          </AuthSwitchLink>
+        </div>
       ) : null}
 
       <Typography.Text type="secondary" className="id-text-xs">

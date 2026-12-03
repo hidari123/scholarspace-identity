@@ -29,6 +29,7 @@ import { Alert, Button, Form, AntdInput as Input, useTranslate } from '@scholars
 import { useCallback, useState } from 'react';
 
 import { validateEmail } from '../validation';
+import { AuthSwitchLink } from './AuthSwitchLink';
 
 export interface ForgotPasswordFormProps {
   /**
@@ -98,7 +99,7 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
   //   ** 换一套界面 **，** 告诉用户「去查邮件」**。
   if (sent) {
     return (
-      <div className="flex flex-col">
+      <div className="id-col">
         <Alert
           type="success"
           showIcon
@@ -107,9 +108,9 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
         />
 
         {onBack ? (
-          <Button type="link" block onClick={onBack} className="mt-4">
-            {t('identity.action.backToSignIn')}
-          </Button>
+          <div className="id-form-link-row">
+            <AuthSwitchLink onClick={onBack}>{t('identity.action.backToSignIn')}</AuthSwitchLink>
+          </div>
         ) : null}
       </div>
     );
@@ -143,9 +144,9 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
       </Button>
 
       {onBack ? (
-        <Button type="link" block onClick={onBack} className="mt-3">
-          {t('identity.action.backToSignIn')}
-        </Button>
+        <div className="id-form-link-row id-form-link-row--tight">
+          <AuthSwitchLink onClick={onBack}>{t('identity.action.backToSignIn')}</AuthSwitchLink>
+        </div>
       ) : null}
     </Form>
   );

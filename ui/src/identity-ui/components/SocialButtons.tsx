@@ -70,7 +70,7 @@ export function SocialButtons({ items, className }: SocialButtonsProps) {
   if (items.length === 0) return null;
 
   return (
-    <div className={['flex flex-col gap-2', className ?? ''].filter(Boolean).join(' ')}>
+    <div className={['id-col-gap-2', className ?? ''].filter(Boolean).join(' ')}>
       {items.map((item) => (
         <Button
           key={item.key}

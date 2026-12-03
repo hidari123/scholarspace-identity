@@ -46,6 +46,10 @@ import { describe, expect, it } from 'vitest';
 import { AuthPanel } from '../src/identity-ui/components/AuthPanel';
 import { ForgotPasswordForm } from '../src/identity-ui/components/ForgotPasswordForm';
 import { OtpVerifyForm } from '../src/identity-ui/components/OtpVerifyForm';
+import {
+  computePasswordStrength,
+  PasswordStrength,
+} from '../src/identity-ui/components/PasswordStrength';
 import { ResetPasswordForm } from '../src/identity-ui/components/ResetPasswordForm';
 import { SignInForm } from '../src/identity-ui/components/SignInForm';
 import { SignUpForm } from '../src/identity-ui/components/SignUpForm';
@@ -289,6 +293,52 @@ describe('认证壳的结构契约', () => {
     expect(strengthBar(<SignUpForm />, 'Correct-Horse-9!'), '注册页缺密码强度条').toBe(true);
     expect(strengthBar(<ResetPasswordForm />, 'Correct-Horse-9!'), '重置页缺密码强度条').toBe(true);
     expect(strengthBar(<SignInForm />, 'Correct-Horse-9!'), '登录页不该有密码强度条').toBe(false);
+  });
+
+  it('密码强度条：空密码不显示', () => {
+    //  ** 空密码显示「太弱」是骂人 **。
+    const { container } = renderWithIdentityI18n(
+      <PasswordStrength
+        value=""
+        labels={{ weak: '弱', fair: '一般', strong: '强', veryStrong: '很强' }}
+      />,
+    );
+
+    expect(container.querySelector('.id-strength'), '空密码不该显示强度条').toBeNull();
+  });
+
+  it('密码强度条：弱密码显示「弱」，强密码显示「很强」', () => {
+    const renderStrength = (value: string) =>
+      renderWithIdentityI18n(
+        <PasswordStrength
+          value={value}
+          labels={{ weak: '弱', fair: '一般', strong: '强', veryStrong: '很强' }}
+        />,
+      );
+
+    const weak = renderStrength('abc');
+    expect(weak.container.textContent).toContain('弱');
+    weak.unmount();
+
+    const strong = renderStrength('Tr0ub4dor&3-Kestrel-Quartz');
+    expect(strong.container.textContent).toContain('很强');
+  });
+
+  it('密码强度按长度算，不看字符组成', () => {
+    //  ** NIST SP 800-63B 的原则 **——
+    //   ** 「长度优先」**，** 不要求「大小写 + 数字 + 符号」**。
+    //
+    //  ** 所以 12 位纯字母 **——
+    //   ** 不能判成最弱 **。
+    expect(computePasswordStrength('abcdefghijkl')).toBeGreaterThanOrEqual(1);
+
+    //  ** 长但全是重复字符 **——
+    //   ** 不能判成最强 **。
+    expect(computePasswordStrength('aaaaaaaaaaaa')).toBeLessThan(3);
+
+    //  ** 16 位以上且不重复 **——
+    //   ** 才是最强 **。
+    expect(computePasswordStrength('Tr0ub4dor&3-Kestrel-Quartz')).toBe(3);
   });
 
   it('认证壳的设计系统类名是 ss- 前缀', () => {

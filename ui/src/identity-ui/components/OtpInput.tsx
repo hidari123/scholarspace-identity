@@ -176,9 +176,7 @@ export function OtpInput({
      *   ** 读屏软件对它支持更好 **。
      */
     <fieldset
-      className={['flex justify-center gap-2 border-none p-0', className ?? '']
-        .filter(Boolean)
-        .join(' ')}
+      className={['id-otp', className ?? ''].filter(Boolean).join(' ')}
       aria-label={ariaLabel}
     >
       {/**
@@ -209,7 +207,7 @@ export function OtpInput({
           autoComplete="one-time-code"
           maxLength={length}
           //  ** 视觉上居中 **。
-          className="!w-[42px] !px-0 !text-center !text-lg !font-semibold"
+          className="id-otp-cell"
         />
       ))}
     </fieldset>

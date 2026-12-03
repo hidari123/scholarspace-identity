@@ -155,15 +155,13 @@ export function PasswordStrength({ value, labels, hint, className }: PasswordStr
   const colors = ['var(--macaron-error-text)', '#c08a20', 'var(--color-text-tertiary)', '#1f7a4d'];
 
   return (
-    <div
-      className={['id-strength', 'flex flex-col gap-1', className ?? ''].filter(Boolean).join(' ')}
-    >
+    <div className={['id-strength', className ?? ''].filter(Boolean).join(' ')}>
       {/* 强度条 */}
-      <div className="flex gap-1" aria-hidden="true">
+      <div className="id-strength-bar" aria-hidden="true">
         {[0, 1, 2, 3].map((index) => (
           <div
             key={index}
-            className="h-[3px] flex-1 rounded-full transition-colors duration-150"
+            className="id-strength-bar-seg"
             //  ** 颜色跟着等级走 **—— ** 动态值只能走 inline style **。
             style={{
               backgroundColor: index <= level ? colors[level] : 'var(--color-border-subtle)',

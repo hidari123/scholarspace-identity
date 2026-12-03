@@ -23,6 +23,7 @@ import {
 import { useCallback, useState } from 'react';
 
 import { type SignInFormValues, type SignInMethod, validateSignInForm } from '../validation';
+import { AuthSwitchLink } from './AuthSwitchLink';
 import { type SocialButtonItem, SocialButtons } from './SocialButtons';
 
 export interface SignInFormProps {
@@ -186,7 +187,7 @@ export function SignInForm({
           </Form.Item>
 
           <Form.Item name="code" label={t('identity.field.code')}>
-            <Space.Compact className="w-full">
+            <Space.Compact className="id-form-compact">
               <Input
                 placeholder={t('identity.field.codePlaceholder')}
                 inputMode="numeric"
@@ -203,7 +204,7 @@ export function SignInForm({
        *  ** 忘了密码的人必须一眼看到入口 **——
        *  ** 否则用户只能去联系客服 **。
        */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="id-form-meta">
         {showRememberMe ? (
           <Checkbox
             checked={rememberMe}
@@ -213,7 +214,7 @@ export function SignInForm({
         ) : (
           <span />
         )}
-        <a className="text-[12.5px] text-[var(--color-text-link)]" href="#forgot-password">
+        <a className="id-text-link" href="#forgot-password">
           {t('identity.action.forgotPassword')}
         </a>
       </div>
@@ -232,9 +233,11 @@ export function SignInForm({
       ) : null}
 
       {onSwitchToSignUp ? (
-        <Button type="link" block onClick={onSwitchToSignUp} className="mt-4">
-          {t('identity.action.switchToSignUp')}
-        </Button>
+        <div className="id-form-link-row">
+          <AuthSwitchLink onClick={onSwitchToSignUp}>
+            {t('identity.action.switchToSignUp')}
+          </AuthSwitchLink>
+        </div>
       ) : null}
     </Form>
   );

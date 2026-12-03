@@ -25,6 +25,7 @@
 import { Alert, Button, Typography, useTranslate } from '@scholarspace/ui';
 import { useCallback, useEffect, useState } from 'react';
 
+import { AuthSwitchLink } from './AuthSwitchLink';
 import { OtpInput } from './OtpInput';
 
 export interface OtpVerifyFormProps {
@@ -109,7 +110,7 @@ export function OtpVerifyForm({
   const busy = loading || submitting;
 
   return (
-    <div className="flex flex-col">
+    <div className="id-col">
       {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
       {/**
@@ -118,7 +119,7 @@ export function OtpVerifyForm({
        *  ** 否则用户会去翻邮箱 **。
        */}
       {destinationHint ? (
-        <Typography.Paragraph className="ss-text-tertiary !mb-4 !text-[13px]">
+        <Typography.Paragraph className="id-paragraph ss-text-tertiary">
           {destinationHint}
         </Typography.Paragraph>
       ) : null}
@@ -130,7 +131,7 @@ export function OtpVerifyForm({
         disabled={busy}
         ariaLabel={t('identity.field.code')}
         autoFocus
-        className="mb-5"
+        className="id-mb-5"
       />
 
       <Button type="primary" block loading={busy} onClick={() => void handleVerify()}>
@@ -138,13 +139,9 @@ export function OtpVerifyForm({
       </Button>
 
       {/* 「换个方式」+「重新发送」—— 一行两栏 */}
-      <div className="mt-4 flex items-center justify-between">
+      <div className="id-form-meta id-mt-4">
         {onSwitchMethod ? (
-          <button
-            type="button"
-            className="cursor-pointer border-none bg-none p-0 text-[12.5px] text-[var(--color-text-link)]"
-            onClick={onSwitchMethod}
-          >
+          <button type="button" className="id-resend" onClick={onSwitchMethod}>
             {t('identity.action.switchVerifyMethod')}
           </button>
         ) : (
@@ -156,7 +153,7 @@ export function OtpVerifyForm({
             type="button"
             //  ** 倒计时期间禁用 ** —— ** 防止用户狂点发短信 **。
             disabled={resendIn > 0}
-            className="cursor-pointer border-none bg-none p-0 text-[12.5px] text-[var(--color-text-link)] disabled:cursor-not-allowed disabled:text-[var(--color-text-quaternary)]"
+            className="id-resend"
             onClick={() => void handleResend()}
           >
             {resendIn > 0
@@ -167,9 +164,9 @@ export function OtpVerifyForm({
       </div>
 
       {onBack ? (
-        <Button type="link" block onClick={onBack} className="mt-3">
-          {t('identity.action.back')}
-        </Button>
+        <div className="id-form-link-row id-form-link-row--tight">
+          <AuthSwitchLink onClick={onBack}>{t('identity.action.backToSignIn')}</AuthSwitchLink>
+        </div>
       ) : null}
     </div>
   );
