@@ -12,7 +12,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from identity_http.routers import auth
+from identity_http.routers import auth, cross_site
 
 __all__ = ["create_app"]
 
@@ -49,6 +49,9 @@ def create_app(**kwargs: Any) -> FastAPI:
     )
 
     app.include_router(auth.router)
+    #  ** 跨站会话 **——
+    #   ** 「一次登录，全站通行」的站这侧 **。
+    app.include_router(cross_site.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

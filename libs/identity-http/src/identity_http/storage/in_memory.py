@@ -9,14 +9,19 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from identity_core.entities import Credential, CredentialType, Identity, ProviderType, User
 
+from identity_http.ports import SessionRecord
+
 __all__ = [
     "InMemoryCredentialRepository",
+    "InMemoryRepositories",
+    "InMemorySessionRepository",
     "InMemoryUserRepository",
     "InMemoryVerificationCodeRepository",
 ]
@@ -205,14 +210,86 @@ class InMemoryVerificationCodeRepository:
 
 
 @dataclass
+class InMemorySessionRepository:
+    """内存会话表。
+
+    ⚠️ **落库的是哈希** —— 明文 token 只在登录成功的那一刻发给浏览器。
+
+    ⚠️ **线程安全** —— 与本文件其他仓储一致（测试里多个 async 任务并发跑）。
+    """
+
+    def __init__(self) -> None:
+        """初始化。"""
+        self._sessions: dict[str, SessionRecord] = {}
+        self._lock = asyncio.Lock()
+
+    async def create(self, record: SessionRecord) -> None:
+        """存一个会话。
+
+        Args:
+            record: 会话记录
+        """
+        async with self._lock:
+            self._sessions[record.session_id] = record
+
+    async def get_by_token_hash(self, token_hash: str) -> SessionRecord | None:
+        """按 token 哈希查会话。
+
+        ⚠️ **用常数时间比较** —— `==` 会在第一个不同的字节就返回，
+           攻击者能靠响应时间「猜」出哈希。
+
+        Args:
+            token_hash: token 的哈希
+
+        Returns:
+            会话；不存在返回 None
+        """
+        async with self._lock:
+            for record in self._sessions.values():
+                if hmac.compare_digest(record.token_hash, token_hash):
+                    return record
+        return None
+
+    async def delete(self, session_id: str) -> None:
+        """删一个会话。
+
+        Args:
+            session_id: 会话 id
+        """
+        async with self._lock:
+            self._sessions.pop(session_id, None)
+
+    async def delete_all_for_user(self, user_id: str) -> int:
+        """删掉某个用户的全部会话。
+
+        ⚠️ **「退出所有设备」用** —— 事件传播到各站时调这个。
+
+        Args:
+            user_id: 用户 id
+
+        Returns:
+            删掉几个
+        """
+        async with self._lock:
+            doomed = [
+                record.session_id
+                for record in self._sessions.values()
+                if record.user_id == user_id
+            ]
+            for session_id in doomed:
+                self._sessions.pop(session_id, None)
+        return len(doomed)
+
+
 class InMemoryRepositories:
-    """三个仓储的容器 —— 方便整体注入。"""
+    """四个仓储的容器 —— 方便整体注入。"""
 
     users: InMemoryUserRepository = field(default_factory=InMemoryUserRepository)
     credentials: InMemoryCredentialRepository = field(default_factory=InMemoryCredentialRepository)
     verification_codes: InMemoryVerificationCodeRepository = field(
         default_factory=InMemoryVerificationCodeRepository
     )
+    sessions: InMemorySessionRepository = field(default_factory=InMemorySessionRepository)
 
 
 def build_identity(user: User, provider: ProviderType, provider_user_id: str) -> Identity:

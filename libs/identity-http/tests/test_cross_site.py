@@ -1,0 +1,266 @@
+"""跨站会话的测试 —— **「一次登录，全站通行」的站这侧**。
+
+**这些测试锁的是「对外契约」**——
+    · 落库的是**哈希**，** 不是明文 **；
+    · cookie 属性（** HttpOnly / SameSite / Path **，** 不设 domain **）；
+    · 过期会话**不算有效**；
+    · 没登录返回 **401**，** 不是 200 + null **。
+"""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from identity_http import create_app
+from identity_http.cross_site_session import (
+    SESSION_COOKIE_NAME,
+    build_session_cookie,
+    create_site_session,
+    format_set_cookie,
+    hash_session_token,
+    resolve_site_session,
+    revoke_user_sessions,
+)
+from identity_http.routers import cross_site
+from identity_http.storage.in_memory import InMemorySessionRepository
+
+
+@pytest.fixture
+def repository() -> InMemorySessionRepository:
+    """每个测试一套独立的会话仓储。
+
+    Returns:
+        会话仓储
+    """
+    return InMemorySessionRepository()
+
+
+@pytest.fixture
+def client(repository: InMemorySessionRepository) -> TestClient:
+    """带依赖覆盖的测试客户端。
+
+    Args:
+        repository: 会话仓储
+
+    Returns:
+        测试客户端
+    """
+    app = create_app()
+    app.dependency_overrides[cross_site.get_session_repository] = lambda: repository
+    return TestClient(app)
+
+
+# ══════════════════════════════════════════════════════════
+# 会话
+# ══════════════════════════════════════════════════════════
+
+
+class TestSiteSession:
+    """站本地会话。"""
+
+    @pytest.mark.asyncio
+    async def test_stores_hash_not_plaintext(self, repository: InMemorySessionRepository) -> None:
+        """⚠️ **落库的是哈希** —— 不是明文。
+
+        Args:
+            repository: 会话仓储
+        """
+        record, token = await create_site_session(repository, "user-1")
+
+        assert record.token_hash != token
+        assert record.token_hash == hash_session_token(token)
+
+    @pytest.mark.asyncio
+    async def test_token_resolves_to_session(self, repository: InMemorySessionRepository) -> None:
+        """用 token 能找回会话。
+
+        Args:
+            repository: 会话仓储
+        """
+        _record, token = await create_site_session(repository, "user-1")
+
+        found = await resolve_site_session(repository, token)
+        assert found is not None
+        assert found.user_id == "user-1"
+
+    @pytest.mark.asyncio
+    async def test_wrong_token_resolves_to_none(
+        self,
+        repository: InMemorySessionRepository,
+    ) -> None:
+        """错的 token 找不到。
+
+        Args:
+            repository: 会话仓储
+        """
+        await create_site_session(repository, "user-1")
+
+        assert await resolve_site_session(repository, "wrong") is None
+        assert await resolve_site_session(repository, None) is None
+
+    @pytest.mark.asyncio
+    async def test_expired_session_is_invalid(self, repository: InMemorySessionRepository) -> None:
+        """过期会话**不算有效**。
+
+        Args:
+            repository: 会话仓储
+        """
+        record, token = await create_site_session(repository, "user-1", ttl_seconds=-1)
+
+        assert record.is_expired() is True
+        assert await resolve_site_session(repository, token) is None
+
+    @pytest.mark.asyncio
+    async def test_revoke_all_sessions_for_user(
+        self,
+        repository: InMemorySessionRepository,
+    ) -> None:
+        """「退出所有设备」—— 删掉该用户的全部会话。
+
+        Args:
+            repository: 会话仓储
+        """
+        _r1, token1 = await create_site_session(repository, "user-1")
+        _r2, token2 = await create_site_session(repository, "user-1")
+        _r3, token3 = await create_site_session(repository, "user-2")
+
+        assert await revoke_user_sessions(repository, "user-1") == 2
+
+        assert await resolve_site_session(repository, token1) is None
+        assert await resolve_site_session(repository, token2) is None
+        #  ** 别的用户不受影响 **。
+        assert await resolve_site_session(repository, token3) is not None
+
+
+# ══════════════════════════════════════════════════════════
+# Cookie
+# ══════════════════════════════════════════════════════════
+
+
+class TestSessionCookie:
+    """会话 cookie。"""
+
+    def test_has_httponly_and_samesite(self) -> None:
+        """cookie 带 HttpOnly + SameSite=Lax + Path=/。"""
+        cookie = build_session_cookie("token-value")
+        header = format_set_cookie(cookie)
+
+        assert "HttpOnly" in header
+        assert "SameSite=Lax" in header
+        assert "Path=/" in header
+
+    def test_no_domain_attribute(self) -> None:
+        """⚠️ **不设 domain** —— 设了就是「共享 cookie 域」。"""
+        header = format_set_cookie(build_session_cookie("token-value"))
+        assert "Domain=" not in header
+
+    def test_secure_only_in_production(self) -> None:
+        """Secure 只在生产环境加。"""
+        assert "Secure" not in format_set_cookie(build_session_cookie("t"))
+        assert "Secure" in format_set_cookie(build_session_cookie("t", secure=True))
+
+    def test_max_age_zero_means_delete(self) -> None:
+        """max_age=0 是「删 cookie」。"""
+        header = format_set_cookie(build_session_cookie("", max_age=0))
+        assert "Max-Age=0" in header
+
+
+# ══════════════════════════════════════════════════════════
+# HTTP 端点
+# ══════════════════════════════════════════════════════════
+
+
+class TestCrossSiteEndpoints:
+    """跨站会话的 HTTP 端点。"""
+
+    def test_callback_sets_cookie(self, client: TestClient) -> None:
+        """回调后要下发 cookie。
+
+        Args:
+            client: 测试客户端
+        """
+        response = client.post(
+            "/api/identity/session/callback",
+            json={
+                "user_id": "user-1",
+                "display_name": "张三",
+                "email": "zhang@example.com",
+                "roles": ["member"],
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.json()["user_id"] == "user-1"
+
+        set_cookie = response.headers.get("set-cookie", "")
+        assert SESSION_COOKIE_NAME in set_cookie
+        assert "HttpOnly" in set_cookie
+
+    def test_me_returns_401_without_cookie(self, client: TestClient) -> None:
+        """没登录返回 401 —— 不是 200 + null。
+
+        Args:
+            client: 测试客户端
+        """
+        response = client.get("/api/identity/session/me")
+        assert response.status_code == 401
+
+    def test_me_returns_user_with_cookie(self, client: TestClient) -> None:
+        """带 cookie 能读到当前用户。
+
+        Args:
+            client: 测试客户端
+        """
+        client.post(
+            "/api/identity/session/callback",
+            json={"user_id": "user-1", "display_name": "张三"},
+        )
+
+        response = client.get("/api/identity/session/me")
+        assert response.status_code == 200
+        assert response.json()["user_id"] == "user-1"
+
+    def test_logout_clears_cookie(self, client: TestClient) -> None:
+        """退出登录要清 cookie。
+
+        Args:
+            client: 测试客户端
+        """
+        client.post("/api/identity/session/callback", json={"user_id": "user-1"})
+
+        response = client.post("/api/identity/session/logout")
+        assert response.status_code == 204
+        assert "Max-Age=0" in response.headers.get("set-cookie", "")
+
+    def test_callback_rejects_missing_user_id(self, client: TestClient) -> None:
+        """缺 user_id 要被拒。
+
+        Args:
+            client: 测试客户端
+        """
+        response = client.post("/api/identity/session/callback", json={"user_id": ""})
+        assert response.status_code == 400
+
+    def test_expired_cookie_is_rejected(
+        self,
+        client: TestClient,
+        repository: InMemorySessionRepository,
+    ) -> None:
+        """过期 cookie 要被拒。
+
+        Args:
+            client: 测试客户端
+            repository: 会话仓储
+        """
+        client.post("/api/identity/session/callback", json={"user_id": "user-1"})
+
+        #  ** 把所有会话都改成过期 **。
+        now = time.time()
+        for record in repository._sessions.values():
+            object.__setattr__(record, "expires_at", now - 10)
+
+        response = client.get("/api/identity/session/me")
+        assert response.status_code == 401

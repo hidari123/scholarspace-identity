@@ -10,12 +10,20 @@
 
 from __future__ import annotations
 
+import time
+from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 from uuid import UUID
 
 from identity_core.entities import Credential, CredentialType, ProviderType, User
 
-__all__ = ["CredentialRepository", "UserRepository", "VerificationCodeRepository"]
+__all__ = [
+    "CredentialRepository",
+    "SessionRecord",
+    "SessionRepository",
+    "UserRepository",
+    "VerificationCodeRepository",
+]
 
 
 @runtime_checkable
@@ -133,4 +141,91 @@ class VerificationCodeRepository(Protocol):
 
     async def invalidate(self, target: str, purpose: str) -> None:
         """作废某用途下的所有验证码。"""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class SessionRecord:
+    """一条会话记录。
+
+    ⚠️ **只有 token 的哈希要落库** ——
+       明文 token 只在登录成功的那一刻发给浏览器。
+       数据库泄露了也拿不到可直接用的凭证。
+    """
+
+    #: 会话 id。
+    session_id: str
+    #: 用户 id。
+    user_id: str
+    #: token 的哈希（** 不是明文 **）。
+    token_hash: str
+    #: 过期时间（** Unix 秒 **）。
+    expires_at: float
+    #: 创建时间（** Unix 秒 **）。
+    created_at: float
+    #: 什么设备登的（** 审计用 **）。
+    user_agent: str = ""
+
+    def is_expired(self, now: float | None = None) -> bool:
+        """判断会话是否过期。
+
+        Args:
+            now: 当前时间（** Unix 秒 **）
+
+        Returns:
+            已过期返回 True
+        """
+        return (now if now is not None else time.time()) >= self.expires_at
+
+
+@runtime_checkable
+class SessionRepository(Protocol):
+    """会话表存储端口。
+
+    ⚠️ **这是「站本地会话」的存储** ——
+       跨站换票成功后，**每个站各自建一条**。
+
+    ⚠️ 跟「identity 自己的会话」是**两回事**——
+       ** 那张表管的是「identity 站点自己的登录态」**，
+       ** 这张表管的是「跨站换来的登录态」**。
+    """
+
+    async def create(self, record: SessionRecord) -> None:
+        """存一个会话。
+
+        Args:
+            record: 会话记录
+        """
+        ...
+
+    async def get_by_token_hash(self, token_hash: str) -> SessionRecord | None:
+        """按 token 哈希查会话。
+
+        Args:
+            token_hash: token 的哈希
+
+        Returns:
+            会话；不存在返回 None
+        """
+        ...
+
+    async def delete(self, session_id: str) -> None:
+        """删一个会话。
+
+        Args:
+            session_id: 会话 id
+        """
+        ...
+
+    async def delete_all_for_user(self, user_id: str) -> int:
+        """删掉某个用户的全部会话。
+
+        ⚠️ **「退出所有设备」用** —— 事件传播到各站时调这个。
+
+        Args:
+            user_id: 用户 id
+
+        Returns:
+            删掉几个
+        """
         ...

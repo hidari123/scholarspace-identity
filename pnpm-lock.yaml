@@ -10,6 +10,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@scholarspace/auth-client':
+        specifier: workspace:*
+        version: link:../../packages/auth-client
       '@scholarspace/identity-ui':
         specifier: workspace:*
         version: link:../../ui

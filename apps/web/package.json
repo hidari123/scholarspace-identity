@@ -29,7 +29,8 @@
     "next": "^16.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "zustand": "^5.0.0"
+    "zustand": "^5.0.0",
+    "@scholarspace/auth-client": "workspace:*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
