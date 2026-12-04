@@ -18,7 +18,7 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "verify": "pnpm run typecheck && pnpm run lint",
-    "sync:assets": "node ../../packages/ui/scripts/copy-illustrations.mjs ../../packages/ui public",
+    "sync:assets": "scholarspace-sync-illustrations public",
     "dev:next": "next dev --webpack",
     "build:next": "next build --webpack"
   },

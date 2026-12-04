@@ -54,7 +54,9 @@ export interface SignUpFormProps {
    *   ** 而取地址是个网络请求 **。
    *   ** 返回值：成功返回 undefined，失败返回错误码（i18n key）**。
    */
-  onThirdParty?: (method: 'wechat' | 'google' | 'github') => void | Promise<string | undefined>;
+  onThirdParty?:
+    | ((method: 'wechat' | 'google' | 'github') => undefined | Promise<string | undefined>)
+    | undefined;
   /** 发送邮箱验证码。 */
   onSendEmailCode?: (email: string) => Promise<void>;
   /** 初始方式。 */
