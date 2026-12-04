@@ -19,7 +19,15 @@
  */
 
 'use client';
-import { Alert, Button, Form, Input, Typography, useTranslate } from '@scholarspace/ui';
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  LoadingOverlay,
+  Typography,
+  useTranslate,
+} from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import { validatePassword } from '../validation';
@@ -134,74 +142,76 @@ export function ResetPasswordForm({
   }
 
   return (
-    <Form<{ password?: string; confirmPassword?: string }>
-      form={form}
-      layout="vertical"
-      onFinish={handleSubmit}
-      requiredMark={false}
-    >
-      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
-
-      <Form.Item
-        name="password"
-        label={t('identity.field.newPassword')}
-        rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
+    <LoadingOverlay busy={busy} label={t('identity.state.submitting')}>
+      <Form<{ password?: string; confirmPassword?: string }>
+        form={form}
+        layout="vertical"
+        onFinish={handleSubmit}
+        requiredMark={false}
       >
-        <Input
-          password
-          prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
-          value={password}
-          onChange={(next) => setPassword(next)}
-          placeholder={t('identity.field.passwordPlaceholder')}
-          autoComplete="new-password"
-        />
-      </Form.Item>
+        {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
-      {/* 强度条 —— 注册/重置密码时才有意义 */}
-      <Form.Item noStyle shouldUpdate={(prev, next) => prev.password !== next.password}>
-        {({ getFieldValue }) => (
-          <PasswordStrength
-            value={(getFieldValue('password') as string | undefined) ?? ''}
-            labels={{
-              weak: t('identity.strength.weak'),
-              fair: t('identity.strength.fair'),
-              strong: t('identity.strength.strong'),
-              veryStrong: t('identity.strength.veryStrong'),
-            }}
-            hint={t('identity.strength.hint')}
-            className="id-mb-4"
+        <Form.Item
+          name="password"
+          label={t('identity.field.newPassword')}
+          rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
+        >
+          <Input
+            password
+            prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
+            value={password}
+            onChange={(next) => setPassword(next)}
+            placeholder={t('identity.field.passwordPlaceholder')}
+            autoComplete="new-password"
           />
-        )}
-      </Form.Item>
+        </Form.Item>
 
-      <Form.Item
-        name="confirmPassword"
-        label={t('identity.field.confirmPassword')}
-        dependencies={['password']}
-        rules={[
-          ({ getFieldValue }) => ({
-            validator(_rule: unknown, value: string | undefined) {
-              if (!value || getFieldValue('password') === value) return Promise.resolve();
-              return Promise.reject(new Error(t('identity.error.passwordMismatch')));
-            },
-          }),
-        ]}
-      >
-        <Input
-          password
-          value={confirmPassword}
-          onChange={(next) => setConfirmPassword(next)}
-          autoComplete="new-password"
-        />
-      </Form.Item>
+        {/* 强度条 —— 注册/重置密码时才有意义 */}
+        <Form.Item noStyle shouldUpdate={(prev, next) => prev.password !== next.password}>
+          {({ getFieldValue }) => (
+            <PasswordStrength
+              value={(getFieldValue('password') as string | undefined) ?? ''}
+              labels={{
+                weak: t('identity.strength.weak'),
+                fair: t('identity.strength.fair'),
+                strong: t('identity.strength.strong'),
+                veryStrong: t('identity.strength.veryStrong'),
+              }}
+              hint={t('identity.strength.hint')}
+              className="id-mb-4"
+            />
+          )}
+        </Form.Item>
 
-      <Typography.Paragraph className="id-paragraph-sm ss-text-tertiary">
-        {t('identity.hint.resetInvalidatesSessions')}
-      </Typography.Paragraph>
+        <Form.Item
+          name="confirmPassword"
+          label={t('identity.field.confirmPassword')}
+          dependencies={['password']}
+          rules={[
+            ({ getFieldValue }) => ({
+              validator(_rule: unknown, value: string | undefined) {
+                if (!value || getFieldValue('password') === value) return Promise.resolve();
+                return Promise.reject(new Error(t('identity.error.passwordMismatch')));
+              },
+            }),
+          ]}
+        >
+          <Input
+            password
+            value={confirmPassword}
+            onChange={(next) => setConfirmPassword(next)}
+            autoComplete="new-password"
+          />
+        </Form.Item>
 
-      <Button type="primary" htmlType="submit" block loading={busy}>
-        {t('identity.action.resetPassword')}
-      </Button>
-    </Form>
+        <Typography.Paragraph className="id-paragraph-sm ss-text-tertiary">
+          {t('identity.hint.resetInvalidatesSessions')}
+        </Typography.Paragraph>
+
+        <Button type="primary" htmlType="submit" block loading={busy}>
+          {t('identity.action.resetPassword')}
+        </Button>
+      </Form>
+    </LoadingOverlay>
   );
 }

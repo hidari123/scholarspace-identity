@@ -32,7 +32,7 @@
  */
 
 'use client';
-import { Divider, Typography } from '@scholarspace/ui';
+import { Divider, LoadingOverlay, Typography } from '@scholarspace/ui';
 import type { ReactNode } from 'react';
 
 export interface AuthPanelProps {
@@ -48,6 +48,15 @@ export interface AuthPanelProps {
   legal?: ReactNode | undefined;
   /** 第三方登录分隔线文案 —— ** 给了才画分隔线 **。 */
   dividerText?: ReactNode | undefined;
+  /**
+   * ** ⚠️ 是否在提交中 **——
+   *   ** ** true 时整个面板不能点 **。
+   *
+   * ** ⇒ 这就是「loading 时页面不能再点击」的实现 **——
+   * ** ** 光靠按钮的 `loading` 只挡住那一个按钮 **，
+   * ** ** 输入框、链接、第三方登录按钮都还能点 **。
+   */
+  busy?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -64,6 +73,7 @@ export function AuthPanel({
   footer,
   legal,
   dividerText,
+  busy = false,
   className,
 }: AuthPanelProps) {
   return (
@@ -80,11 +90,24 @@ export function AuthPanel({
         </Typography.Paragraph>
       ) : null}
 
-      {/* 主体 */}
-      <div className="id-panel-body">{children}</div>
+      {/*
+       * ** ⚠️ 主体外面套遮罩 **——
+       *   ** 提交中时整个面板不能点 **。
+       *
+       * ** ⇒ 用户的要求 **——
+       *   ** 「点击按钮之后如果还在 loading，那么这个页面是不能再点击的」**。
+       *
+       * ** ⇒ 遮罩只盖「主体」**——
+       *   ** ** 标题和副标题还是清楚的 **，
+       *   ** ** 用户知道自己在哪 **。
+       */}
+      <LoadingOverlay busy={busy} label="正在提交，请稍候">
+        {/* 主体 */}
+        <div className="id-panel-body">{children}</div>
 
-      {/* 第三方登录分隔线 */}
-      {dividerText ? <Divider className="id-divider">{dividerText}</Divider> : null}
+        {/* 第三方登录分隔线 */}
+        {dividerText ? <Divider className="id-divider">{dividerText}</Divider> : null}
+      </LoadingOverlay>
 
       {/* 底部切换 */}
       {footer ? <div className="id-panel-footer">{footer}</div> : null}

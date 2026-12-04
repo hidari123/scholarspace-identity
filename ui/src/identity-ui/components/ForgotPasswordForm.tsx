@@ -25,7 +25,7 @@
  */
 
 'use client';
-import { Alert, Button, Form, useTranslate } from '@scholarspace/ui';
+import { Alert, Button, Form, LoadingOverlay, useTranslate } from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import { validateEmail } from '../validation';
@@ -119,38 +119,40 @@ export function ForgotPasswordForm({ onSubmit, onBack, loading = false }: Forgot
   }
 
   return (
-    <Form<{ email?: string }>
-      form={form}
-      layout="vertical"
-      onFinish={handleSubmit}
-      requiredMark={false}
-    >
-      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
-
-      <Form.Item
-        name="email"
-        label={t('identity.field.email')}
-        rules={[{ required: true, message: t('identity.error.emailRequired') }]}
+    <LoadingOverlay busy={busy} label={t('identity.state.submitting')}>
+      <Form<{ email?: string }>
+        form={form}
+        layout="vertical"
+        onFinish={handleSubmit}
+        requiredMark={false}
       >
-        <FormInput
-          prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder={t('identity.field.emailPlaceholder')}
-          autoComplete="email"
-          inputMode="email"
-        />
-      </Form.Item>
+        {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
-      <Button type="primary" htmlType="submit" block loading={busy}>
-        {t('identity.action.sendResetLink')}
-      </Button>
+        <Form.Item
+          name="email"
+          label={t('identity.field.email')}
+          rules={[{ required: true, message: t('identity.error.emailRequired') }]}
+        >
+          <FormInput
+            prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t('identity.field.emailPlaceholder')}
+            autoComplete="email"
+            inputMode="email"
+          />
+        </Form.Item>
 
-      {onBack ? (
-        <div className="id-form-link-row id-form-link-row--tight">
-          <AuthSwitchLink onClick={onBack}>{t('identity.action.backToSignIn')}</AuthSwitchLink>
-        </div>
-      ) : null}
-    </Form>
+        <Button type="primary" htmlType="submit" block loading={busy}>
+          {t('identity.action.sendResetLink')}
+        </Button>
+
+        {onBack ? (
+          <div className="id-form-link-row id-form-link-row--tight">
+            <AuthSwitchLink onClick={onBack}>{t('identity.action.backToSignIn')}</AuthSwitchLink>
+          </div>
+        ) : null}
+      </Form>
+    </LoadingOverlay>
   );
 }

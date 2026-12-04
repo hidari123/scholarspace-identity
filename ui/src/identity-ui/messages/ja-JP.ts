@@ -33,6 +33,7 @@ export const jaJP = {
   'identity.action.switchToSignIn': 'すでにアカウントをお持ちですか？ログイン',
   'identity.action.back': '戻る',
   'identity.divider.or': 'または',
+  'identity.state.submitting': '送信しています。しばらくお待ちください…',
   'identity.state.sending': '送信中…',
   'identity.state.verifying': '確認中…',
   'identity.state.redirecting': '転送中…',
@@ -111,6 +112,8 @@ export const jaJP = {
   'identity.error.invalidEmail': 'メールアドレスの形式が正しくありません',
   'identity.error.invalidCode': '確認コードが無効か、有効期限が切れています',
   'identity.error.rateLimited': '試行回数が多すぎます。しばらくしてからお試しください',
+  'identity.error.invalidRequest':
+    'リクエストの内容が正しくありません。確認して再試行してください。',
   'identity.error.serverError': 'サーバーエラーが発生しました。しばらくしてからお試しください',
   'identity.error.invalidState': 'ログインの有効期限が切れました。やり直してください',
   'identity.error.oauthFailed': '外部認証に失敗しました。もう一度お試しください',

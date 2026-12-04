@@ -33,6 +33,7 @@ export const zhTW = {
   'identity.action.switchToSignIn': '已有帳號？去登入',
   'identity.action.back': '返回',
   'identity.divider.or': '或',
+  'identity.state.submitting': '正在提交，請稍候',
   'identity.state.sending': '傳送中…',
   'identity.state.verifying': '驗證中…',
   'identity.state.redirecting': '正在跳轉…',
@@ -103,8 +104,9 @@ export const zhTW = {
   'identity.error.invalidEmail': '電子郵件格式不正確',
   'identity.error.invalidCode': '驗證碼無效或已過期',
   'identity.error.rateLimited': '嘗試次數過多，請稍後再試',
+  'identity.error.invalidRequest': '請求參數不合法，請檢查後重試',
   'identity.error.serverError': '服務出錯了，請稍後再試',
   'identity.error.invalidState': '登入狀態已失效，請重新發起',
   'identity.error.oauthFailed': '第三方授權失敗，請重試',
-  'identity.error.oauthNotConfigured': '這個登入方式還沒設定，請先用電子郵件登入',
+  'identity.error.oauthNotConfigured': '這個登入方式還沒設定，請先用電郵登入',
 } as const;

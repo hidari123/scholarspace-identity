@@ -42,6 +42,11 @@ function toMessageKey(code: string): string {
     invalid_code: 'identity.error.invalidCode',
     rate_limited: 'identity.error.rateLimited',
     server_error: 'identity.error.serverError',
+    //  ** 请求参数不合法 **——
+    //   ** 后端的 422（** Pydantic 校验失败 **）** 统一成这个 code **，
+    //   ** ** 没有它的话所有校验错误都显示成「服务出错了」 **，
+    //   ** ** 真正的错误被掩盖 **。
+    invalid_request: 'identity.error.invalidRequest',
     //  ** 密码策略（后端 `PasswordPolicyError` 的 code）** ——
     password_too_short: 'identity.error.passwordTooShort',
     password_too_long: 'identity.error.passwordTooLong',
@@ -65,11 +70,30 @@ function toMessageKey(code: string): string {
 async function readError(response: Response): Promise<string> {
   const body = (await response.json().catch(() => ({}))) as {
     code?: string;
-    detail?: { code?: string };
+    message?: string;
+    detail?: { code?: string } | unknown[];
   };
-  //  ** 兼容两种形状 **——
-  //   ** 万一后端没挂那个处理器，** 也不至于丢掉具体错误码 **。
-  const code = body.code ?? body.detail?.code ?? 'server_error';
+
+  //  ** 兼容三种形状 **——
+  //   ** ① `{code, message}` **—— ** 后端的标准错误体 **；
+  //   ** ② `{detail: {code}}` **—— ** FastAPI 的 HTTPException 形状 **；
+  //   ** ③ `{detail: [...]}` **—— ** ⚠️ FastAPI 的校验错误数组 **。
+  //
+  //  ** ⚠️ 第三种必须单独认 **——
+  //   ** 它是**数组**，** 里面没有 `code` **，
+  //   ** ** 不认它的话会退化成 `server_error` **，
+  //   ** ** 用户看到「服务出错了」**，
+  //   ** ** 真正的错误（**「多了个 method 字段」**）被完全掩盖 **。
+  if (Array.isArray(body.detail)) {
+    return toMessageKey('invalid_request');
+  }
+
+  const detailCode =
+    typeof body.detail === 'object' && body.detail !== null && 'code' in body.detail
+      ? (body.detail as { code?: string }).code
+      : undefined;
+
+  const code = body.code ?? detailCode ?? 'server_error';
   return toMessageKey(code);
 }
 
@@ -126,8 +150,20 @@ export const api = {
   /**
    * 登录。
    *
-   * @param method - 登录方式（email / phone）
-   * @param values - 表单值
+   * ⚠️ **⚠️ 字段要显式列出来** ——
+   *   ** 不能用 `{ method, ...values }` 展开 **——
+   *   ** ** 后端 `SignInRequest` 是 `extra="forbid"` **，
+   *   ** ** 多发一个字段就是 422 **。
+   *
+   *   ** ⚠️ 真实踩过的坑 **——
+   *   ** 之前用 `...values` 展开，**
+   *   ** ** 表单一加 `confirmPassword` 就注册 422 **，
+   *   ** ** 而且 422 的错误体没有 `code`，**
+   *   ** ** 前端只能显示「服务出错了」**，
+   *   ** ** 真正的错误被掩盖了 **。
+   *
+   * @param method 登录方式（email / phone）
+   * @param values 表单值
    * @returns 成功返回 undefined，失败返回 i18n key
    */
   async signIn(method: SignInMethod, values: SignInFormValues): Promise<string | undefined> {
@@ -136,7 +172,13 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ method, ...values }),
+        body: JSON.stringify({
+          method: method === 'sms' ? 'phone' : 'email',
+          email: values.email ?? '',
+          phone: values.phone ?? '',
+          password: values.password ?? '',
+          remember: true,
+        }),
       });
 
       return response.ok ? undefined : await readError(response);
@@ -148,17 +190,37 @@ export const api = {
   /**
    * 注册。
    *
-   * @param method - 注册方式（email / phone）
-   * @param values - 表单值
+   * ⚠️ **⚠️ 字段要显式列出来** ——
+   *   ** 不能用 `{ method, ...values }` 展开 **——
+   *   ** ** 后端 `SignUpRequest` 是 `extra="forbid"` **，
+   *   ** ** 多发 `method` / `confirmPassword` / `displayName` 都是 422 **。
+   *
+   *   ** ⚠️ 注意 `displayName` → `display_name` **——
+   *   ** ** 后端是 snake_case **，
+   *   ** ** 前端表单是 camelCase **，** 边界上要转 **。
+   *
+   * @param method 注册方式
+   * @param values 表单值
    * @returns 成功返回 undefined，失败返回 i18n key
    */
   async signUp(method: SignInMethod, values: SignInFormValues): Promise<string | undefined> {
+    //  ** 注册只走邮箱 **——
+    //   ** 后端的 `SignUpRequest` 没有 `method` 字段 **，
+    //   ** ** 发了就是 422 **（** `extra="forbid"` **）。
+    //  ** ** 第三方注册走的是 OAuth 回调，** 不走这个端点 **。
+    void method;
+
     try {
       const response = await fetch(`${BASE}/api/v1/auth/sign-up`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ method, ...values }),
+        body: JSON.stringify({
+          email: values.email ?? '',
+          password: values.password ?? '',
+          display_name: values.displayName ?? '',
+          code: values.code ?? '',
+        }),
       });
 
       return response.ok ? undefined : await readError(response);

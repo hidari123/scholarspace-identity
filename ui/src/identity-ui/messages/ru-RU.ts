@@ -33,6 +33,7 @@ export const ruRU = {
   'identity.action.switchToSignIn': 'Уже есть аккаунт? Войдите',
   'identity.action.back': 'Назад',
   'identity.divider.or': 'или',
+  'identity.state.submitting': 'Отправка, подождите…',
   'identity.state.sending': 'Отправка…',
   'identity.state.verifying': 'Проверка…',
   'identity.state.redirecting': 'Перенаправление…',
@@ -106,8 +107,9 @@ export const ruRU = {
   'identity.error.invalidEmail': 'Некорректный email',
   'identity.error.invalidCode': 'Неверный или просроченный код',
   'identity.error.rateLimited': 'Слишком много попыток. Повторите позже',
+  'identity.error.invalidRequest': 'Недопустимый запрос. Проверьте и повторите попытку.',
   'identity.error.serverError': 'Ошибка сервера. Повторите позже',
   'identity.error.invalidState': 'Срок действия запроса на вход истёк. Начните заново',
-  'identity.error.oauthFailed': 'Авторизация через第三方 не удалась. Попробуйте позже',
+  'identity.error.oauthFailed': 'Авторизация через сторонний сервис не удалась. Попробуйте позже',
   'identity.error.oauthNotConfigured': 'Этот способ входа ещё не настроен — используйте почту',
 } as const;

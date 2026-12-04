@@ -14,6 +14,7 @@ import {
   Checkbox,
   AntdDivider as Divider,
   Form,
+  LoadingOverlay,
   Space,
   Tabs,
   useTranslate,
@@ -200,128 +201,130 @@ export function SignInForm({
   }
 
   return (
-    <Form<SignInFormValues>
-      form={form}
-      layout="vertical"
-      onFinish={handleSubmit}
-      requiredMark={false}
-    >
-      <Tabs
-        activeKey={method === 'email' ? 'email' : 'sms'}
-        onChange={(key) => {
-          setMethod(key as SignInMethod);
-          setErrorKey(undefined);
-        }}
-        items={[
-          { key: 'email', label: t('identity.tab.signIn') },
-          { key: 'sms', label: t('identity.field.phone') },
-        ]}
-      />
+    <LoadingOverlay busy={busy} label={t('identity.state.submitting')}>
+      <Form<SignInFormValues>
+        form={form}
+        layout="vertical"
+        onFinish={handleSubmit}
+        requiredMark={false}
+      >
+        <Tabs
+          activeKey={method === 'email' ? 'email' : 'sms'}
+          onChange={(key) => {
+            setMethod(key as SignInMethod);
+            setErrorKey(undefined);
+          }}
+          items={[
+            { key: 'email', label: t('identity.tab.signIn') },
+            { key: 'sms', label: t('identity.field.phone') },
+          ]}
+        />
 
-      {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
+        {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
-      {method === 'email' ? (
-        <>
-          <Form.Item
-            name="email"
-            label={t('identity.field.email')}
-            rules={[{ required: true, message: t('identity.error.emailRequired') }]}
-          >
-            <FormInput
-              prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
-              placeholder={t('identity.field.emailPlaceholder')}
-              autoComplete="email"
-              inputMode="email"
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="password"
-            label={t('identity.field.password')}
-            rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
-          >
-            <FormInput
-              password
-              prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
-              placeholder={t('identity.field.passwordPlaceholder')}
-              autoComplete="current-password"
-            />
-          </Form.Item>
-        </>
-      ) : (
-        <>
-          <Form.Item
-            name="phone"
-            label={t('identity.field.phone')}
-            rules={[{ required: true, message: t('identity.error.phoneRequired') }]}
-          >
-            <FormInput
-              prefix={authIcon('phone', 16, 'var(--ant-color-text-tertiary)')}
-              placeholder={t('identity.field.phonePlaceholder')}
-              autoComplete="tel"
-              inputMode="tel"
-            />
-          </Form.Item>
-
-          <Form.Item name="code" label={t('identity.field.code')}>
-            <Space.Compact className="id-form-compact">
+        {method === 'email' ? (
+          <>
+            <Form.Item
+              name="email"
+              label={t('identity.field.email')}
+              rules={[{ required: true, message: t('identity.error.emailRequired') }]}
+            >
               <FormInput
-                placeholder={t('identity.field.codePlaceholder')}
-                inputMode="numeric"
-                autoComplete="one-time-code"
+                prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
+                placeholder={t('identity.field.emailPlaceholder')}
+                autoComplete="email"
+                inputMode="email"
               />
-              <Button>{t('identity.action.sendCode')}</Button>
-            </Space.Compact>
-          </Form.Item>
-        </>
-      )}
+            </Form.Item>
 
-      {/**
-       *  「保持登录」+「忘记密码」 **——** 一行两栏 **。
-       *  ** 忘了密码的人必须一眼看到入口 **——
-       *  ** 否则用户只能去联系客服 **。
-       */}
-      <div className="id-form-meta">
-        {showRememberMe ? (
-          <Checkbox
-            checked={rememberMe}
-            onChange={(checked) => setRememberMe(checked)}
-            label={t('identity.action.rememberMe')}
-          />
+            <Form.Item
+              name="password"
+              label={t('identity.field.password')}
+              rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
+            >
+              <FormInput
+                password
+                prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
+                placeholder={t('identity.field.passwordPlaceholder')}
+                autoComplete="current-password"
+              />
+            </Form.Item>
+          </>
         ) : (
-          <span />
+          <>
+            <Form.Item
+              name="phone"
+              label={t('identity.field.phone')}
+              rules={[{ required: true, message: t('identity.error.phoneRequired') }]}
+            >
+              <FormInput
+                prefix={authIcon('phone', 16, 'var(--ant-color-text-tertiary)')}
+                placeholder={t('identity.field.phonePlaceholder')}
+                autoComplete="tel"
+                inputMode="tel"
+              />
+            </Form.Item>
+
+            <Form.Item name="code" label={t('identity.field.code')}>
+              <Space.Compact className="id-form-compact">
+                <FormInput
+                  placeholder={t('identity.field.codePlaceholder')}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                />
+                <Button>{t('identity.action.sendCode')}</Button>
+              </Space.Compact>
+            </Form.Item>
+          </>
         )}
-        <button
-          type="button"
-          className="id-text-link"
-          onClick={onForgotPassword}
-          //  ** 键盘可达 **——** `a` 标签没有 href 时不是链接 **。
-          //  ** `button` 才是 **。
-        >
-          {t('identity.action.forgotPassword')}
-        </button>
-      </div>
 
-      <Form.Item>
-        <Button type="primary" htmlType="submit" block loading={busy}>
-          {t('identity.action.signIn')}
-        </Button>
-      </Form.Item>
-
-      {socialItems.length > 0 ? (
-        <>
-          <Divider plain>{t('identity.divider.or')}</Divider>
-          <SocialButtons items={socialItems} />
-        </>
-      ) : null}
-
-      {onSwitchToSignUp ? (
-        <div className="id-form-link-row">
-          <AuthSwitchLink onClick={onSwitchToSignUp}>
-            {t('identity.action.switchToSignUp')}
-          </AuthSwitchLink>
+        {/**
+         *  「保持登录」+「忘记密码」 **——** 一行两栏 **。
+         *  ** 忘了密码的人必须一眼看到入口 **——
+         *  ** 否则用户只能去联系客服 **。
+         */}
+        <div className="id-form-meta">
+          {showRememberMe ? (
+            <Checkbox
+              checked={rememberMe}
+              onChange={(checked) => setRememberMe(checked)}
+              label={t('identity.action.rememberMe')}
+            />
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            className="id-text-link"
+            onClick={onForgotPassword}
+            //  ** 键盘可达 **——** `a` 标签没有 href 时不是链接 **。
+            //  ** `button` 才是 **。
+          >
+            {t('identity.action.forgotPassword')}
+          </button>
         </div>
-      ) : null}
-    </Form>
+
+        <Form.Item>
+          <Button type="primary" htmlType="submit" block loading={busy}>
+            {t('identity.action.signIn')}
+          </Button>
+        </Form.Item>
+
+        {socialItems.length > 0 ? (
+          <>
+            <Divider plain>{t('identity.divider.or')}</Divider>
+            <SocialButtons items={socialItems} />
+          </>
+        ) : null}
+
+        {onSwitchToSignUp ? (
+          <div className="id-form-link-row">
+            <AuthSwitchLink onClick={onSwitchToSignUp}>
+              {t('identity.action.switchToSignUp')}
+            </AuthSwitchLink>
+          </div>
+        ) : null}
+      </Form>
+    </LoadingOverlay>
   );
 }

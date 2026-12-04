@@ -46,6 +46,8 @@ export const zhCN = {
   'identity.divider.or': '或',
 
   // ── 状态 ────────────────────────────────────────────
+
+  'identity.state.submitting': '正在提交，请稍候',
   'identity.state.sending': '发送中…',
   'identity.state.verifying': '验证中…',
   'identity.state.redirecting': '正在跳转…',
@@ -120,6 +122,8 @@ export const zhCN = {
   'identity.error.invalidEmail': '邮箱格式不正确',
   'identity.error.invalidCode': '验证码无效或已过期',
   'identity.error.rateLimited': '尝试次数过多，请稍后再试',
+
+  'identity.error.invalidRequest': '请求参数不合法，请检查后重试',
   'identity.error.serverError': '服务出错了，请稍后再试',
   'identity.error.invalidState': '登录状态已失效，请重新发起',
   'identity.error.oauthFailed': '第三方授权失败，请重试',

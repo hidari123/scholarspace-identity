@@ -15,7 +15,16 @@
  */
 
 'use client';
-import { Alert, Button, Form, Space, Steps, Typography, useTranslate } from '@scholarspace/ui';
+import {
+  Alert,
+  Button,
+  Form,
+  LoadingOverlay,
+  Space,
+  Steps,
+  Typography,
+  useTranslate,
+} from '@scholarspace/ui';
 import { useCallback, useState } from 'react';
 
 import {
@@ -184,127 +193,130 @@ export function SignUpForm({
 
       {errorKey ? <Alert type="error" title={t(errorKey)} showIcon /> : null}
 
-      <Form<SignInFormValues & { confirmPassword?: string }>
-        form={form}
-        layout="vertical"
-        onFinish={handleSubmit}
-        requiredMark={false}
-      >
-        {step === 'bind-email' ? (
-          <>
-            <Form.Item
-              name="email"
-              label={t('identity.field.email')}
-              rules={[{ required: true, message: t('identity.error.emailRequired') }]}
-            >
-              <FormInput
-                prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
-                placeholder={t('identity.field.emailPlaceholder')}
-              />
-            </Form.Item>
+      <LoadingOverlay busy={busy} label={t('identity.state.submitting')}>
+        <Form<SignInFormValues & { confirmPassword?: string }>
+          form={form}
+          layout="vertical"
+          onFinish={handleSubmit}
+          requiredMark={false}
+        >
+          {step === 'bind-email' ? (
+            <>
+              <Form.Item
+                name="email"
+                label={t('identity.field.email')}
+                rules={[{ required: true, message: t('identity.error.emailRequired') }]}
+              >
+                <FormInput
+                  prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
+                  placeholder={t('identity.field.emailPlaceholder')}
+                />
+              </Form.Item>
 
-            <Form.Item name="code" label={t('identity.field.code')}>
-              <Space.Compact className="id-form-compact">
-                <FormInput placeholder={t('identity.field.codePlaceholder')} />
-                <Button onClick={handleSendCode} disabled={codeSent}>
-                  {codeSent
-                    ? t('identity.action.resendCode', { seconds: 60 })
-                    : t('identity.action.sendCode')}
-                </Button>
-              </Space.Compact>
-            </Form.Item>
-          </>
-        ) : (
-          <>
-            {method === 'email' ? (
-              <>
-                <Form.Item
-                  name="email"
-                  label={t('identity.field.email')}
-                  rules={[{ required: true, message: t('identity.error.emailRequired') }]}
-                >
-                  <FormInput
-                    prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
-                    placeholder={t('identity.field.emailPlaceholder')}
-                    autoComplete="email"
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  name="password"
-                  label={t('identity.field.password')}
-                  rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
-                >
-                  <FormInput
-                    password
-                    prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
-                    placeholder={t('identity.field.passwordPlaceholder')}
-                    autoComplete="new-password"
-                  />
-                </Form.Item>
-
-                {/**
-                 *  ** 密码强度条 **——
-                 *  ** 只在注册页出现 **——
-                 *  ** 登录时用户不是在选新密码 **，** 出现强度条是噪音 **。
-                 *
-                 *  ** 规则是 NIST SP 800-63B 那一套 **——
-                 *  ** 长度 + 常见密码黑名单 **，** 不是字符组成 **。
-                 */}
-                <Form.Item noStyle shouldUpdate={(prev, next) => prev.password !== next.password}>
-                  {({ getFieldValue }) => (
-                    <PasswordStrength
-                      value={(getFieldValue('password') as string | undefined) ?? ''}
-                      labels={{
-                        weak: t('identity.strength.weak'),
-                        fair: t('identity.strength.fair'),
-                        strong: t('identity.strength.strong'),
-                        veryStrong: t('identity.strength.veryStrong'),
-                      }}
-                      hint={t('identity.strength.hint')}
-                      className="id-mb-4"
+              <Form.Item name="code" label={t('identity.field.code')}>
+                <Space.Compact className="id-form-compact">
+                  <FormInput placeholder={t('identity.field.codePlaceholder')} />
+                  <Button onClick={handleSendCode} disabled={codeSent}>
+                    {codeSent
+                      ? t('identity.action.resendCode', { seconds: 60 })
+                      : t('identity.action.sendCode')}
+                  </Button>
+                </Space.Compact>
+              </Form.Item>
+            </>
+          ) : (
+            <>
+              {method === 'email' ? (
+                <>
+                  <Form.Item
+                    name="email"
+                    label={t('identity.field.email')}
+                    rules={[{ required: true, message: t('identity.error.emailRequired') }]}
+                  >
+                    <FormInput
+                      prefix={authIcon('mail', 16, 'var(--ant-color-text-tertiary)')}
+                      placeholder={t('identity.field.emailPlaceholder')}
+                      autoComplete="email"
                     />
-                  )}
-                </Form.Item>
+                  </Form.Item>
 
-                <Form.Item
-                  name="confirmPassword"
-                  label={t('identity.field.password')}
-                  dependencies={['password']}
-                  rules={[
-                    ({ getFieldValue }) => ({
-                      validator(_rule: unknown, value: string | undefined) {
-                        if (!value || getFieldValue('password') === value) return Promise.resolve();
-                        return Promise.reject(new Error(t('identity.error.credentialsInvalid')));
-                      },
-                    }),
-                  ]}
-                >
-                  <FormInput
-                    password
-                    prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
-                    autoComplete="new-password"
-                  />
-                </Form.Item>
-              </>
-            ) : null}
+                  <Form.Item
+                    name="password"
+                    label={t('identity.field.password')}
+                    rules={[{ required: true, message: t('identity.error.passwordRequired') }]}
+                  >
+                    <FormInput
+                      password
+                      prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
+                      placeholder={t('identity.field.passwordPlaceholder')}
+                      autoComplete="new-password"
+                    />
+                  </Form.Item>
 
-            <Form.Item
-              name="displayName"
-              label={t('identity.field.displayName')}
-              rules={[{ required: false }]}
-            >
-              <FormInput placeholder={t('identity.field.displayNamePlaceholder')} />
-            </Form.Item>
-          </>
-        )}
+                  {/**
+                   *  ** 密码强度条 **——
+                   *  ** 只在注册页出现 **——
+                   *  ** 登录时用户不是在选新密码 **，** 出现强度条是噪音 **。
+                   *
+                   *  ** 规则是 NIST SP 800-63B 那一套 **——
+                   *  ** 长度 + 常见密码黑名单 **，** 不是字符组成 **。
+                   */}
+                  <Form.Item noStyle shouldUpdate={(prev, next) => prev.password !== next.password}>
+                    {({ getFieldValue }) => (
+                      <PasswordStrength
+                        value={(getFieldValue('password') as string | undefined) ?? ''}
+                        labels={{
+                          weak: t('identity.strength.weak'),
+                          fair: t('identity.strength.fair'),
+                          strong: t('identity.strength.strong'),
+                          veryStrong: t('identity.strength.veryStrong'),
+                        }}
+                        hint={t('identity.strength.hint')}
+                        className="id-mb-4"
+                      />
+                    )}
+                  </Form.Item>
 
-        <Form.Item>
-          <Button type="primary" htmlType="submit" block loading={busy}>
-            {step === 'bind-email' ? t('identity.action.sendCode') : t('identity.action.signUp')}
-          </Button>
-        </Form.Item>
-      </Form>
+                  <Form.Item
+                    name="confirmPassword"
+                    label={t('identity.field.password')}
+                    dependencies={['password']}
+                    rules={[
+                      ({ getFieldValue }) => ({
+                        validator(_rule: unknown, value: string | undefined) {
+                          if (!value || getFieldValue('password') === value)
+                            return Promise.resolve();
+                          return Promise.reject(new Error(t('identity.error.credentialsInvalid')));
+                        },
+                      }),
+                    ]}
+                  >
+                    <FormInput
+                      password
+                      prefix={authIcon('lock', 16, 'var(--ant-color-text-tertiary)')}
+                      autoComplete="new-password"
+                    />
+                  </Form.Item>
+                </>
+              ) : null}
+
+              <Form.Item
+                name="displayName"
+                label={t('identity.field.displayName')}
+                rules={[{ required: false }]}
+              >
+                <FormInput placeholder={t('identity.field.displayNamePlaceholder')} />
+              </Form.Item>
+            </>
+          )}
+
+          <Form.Item>
+            <Button type="primary" htmlType="submit" block loading={busy}>
+              {step === 'bind-email' ? t('identity.action.sendCode') : t('identity.action.signUp')}
+            </Button>
+          </Form.Item>
+        </Form>
+      </LoadingOverlay>
 
       {step === 'credentials' && onThirdParty ? (
         <SocialButtons

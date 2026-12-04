@@ -34,6 +34,7 @@ export const deDE = {
   'identity.action.switchToSignIn': 'Schon ein Konto? Anmelden',
   'identity.action.back': 'Zurück',
   'identity.divider.or': 'oder',
+  'identity.state.submitting': 'Wird gesendet, bitte warten…',
   'identity.state.sending': 'Wird gesendet…',
   'identity.state.verifying': 'Wird geprüft…',
   'identity.state.redirecting': 'Weiterleitung…',
@@ -112,6 +113,7 @@ export const deDE = {
   'identity.error.invalidEmail': 'Ungültige E-Mail-Adresse',
   'identity.error.invalidCode': 'Bestätigungscode ungültig oder abgelaufen',
   'identity.error.rateLimited': 'Zu viele Versuche. Bitte später erneut versuchen.',
+  'identity.error.invalidRequest': 'Ungültige Anfrage. Bitte prüfen und erneut versuchen.',
   'identity.error.serverError': 'Serverfehler. Bitte später erneut versuchen.',
   'identity.error.invalidState': 'Ihre Anmeldeanfrage ist abgelaufen. Bitte erneut beginnen.',
   'identity.error.oauthFailed':

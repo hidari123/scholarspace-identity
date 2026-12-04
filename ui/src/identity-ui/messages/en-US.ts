@@ -41,6 +41,8 @@ export const enUS = {
   'identity.divider.or': 'or',
 
   // ── States ─────────────────────────────────────────
+
+  'identity.state.submitting': 'Submitting, please wait…',
   'identity.state.sending': 'Sending…',
   'identity.state.verifying': 'Verifying…',
   'identity.state.redirecting': 'Redirecting…',
@@ -119,6 +121,8 @@ export const enUS = {
   'identity.error.invalidEmail': 'Invalid email address',
   'identity.error.invalidCode': 'Invalid or expired verification code',
   'identity.error.rateLimited': 'Too many attempts. Please try again later.',
+
+  'identity.error.invalidRequest': 'Invalid request. Please check and try again.',
   'identity.error.serverError': 'Something went wrong on our side. Please try again later.',
   'identity.error.invalidState': 'Your sign-in request expired. Please start over.',
   'identity.error.oauthFailed': 'Third-party authorization failed. Please try again.',
