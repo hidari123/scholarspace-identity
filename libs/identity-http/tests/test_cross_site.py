@@ -9,6 +9,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import time
 
 import pytest
@@ -26,6 +29,38 @@ from identity_http.cross_site_session import (
 )
 from identity_http.routers import cross_site
 from identity_http.storage.in_memory import InMemorySessionRepository
+
+
+async def await_create(
+    repository: InMemorySessionRepository,
+    user_id: str,
+) -> tuple[object, str]:
+    """建一个会话（** 测试辅助 **）。
+
+    Args:
+        repository: 会话仓储
+        user_id: 用户 id
+
+    Returns:
+        (会话记录, 明文 token)
+    """
+    return await create_site_session(repository, user_id)
+
+
+async def await_find(
+    repository: InMemorySessionRepository,
+    token: str,
+) -> object | None:
+    """按 token 找会话（** 测试辅助 **）。
+
+    Args:
+        repository: 会话仓储
+        token: 明文 token
+
+    Returns:
+        会话；没有返回 None
+    """
+    return await resolve_site_session(repository, token)
 
 
 @pytest.fixture
@@ -264,3 +299,119 @@ class TestCrossSiteEndpoints:
 
         response = client.get("/api/identity/session/me")
         assert response.status_code == 401
+
+
+class TestRevokeEndpoint:
+    """⚠️ **接收「退出所有设备」通知**。
+
+    ** 这是 identity 通知各站的回调地址 **——
+    ** ** 用户点「退出所有设备」时，** identity 会 POST 到这儿 **。
+    """
+
+    @pytest.mark.asyncio
+    async def test_revoke_removes_user_sessions(
+        self,
+        client: TestClient,
+        repository: InMemorySessionRepository,
+    ) -> None:
+        """⚠️ **通知来了，** 该用户的会话要全作废 **。
+
+        Args:
+            client: 测试客户端
+            repository: 会话仓储
+        """
+        #  ** 先建两个会话 **。
+        _r1, token1 = await await_create(repository, "user-1")
+        _r2, token2 = await await_create(repository, "user-1")
+        _r3, token3 = await await_create(repository, "user-2")
+
+        response = client.post(
+            "/api/identity/session/revoke",
+            json={
+                "event_type": "identity.user_logged_out",
+                "user_id": "user-1",
+                "scope": "all",
+                "occurred_at": "2026-12-04T00:00:00+00:00",
+            },
+        )
+
+        assert response.status_code == 204
+
+        #  ** user-1 的会话没了 **。
+        assert await await_find(repository, token1) is None
+        assert await await_find(repository, token2) is None
+        #  ** user-2 的还在 **。
+        assert await await_find(repository, token3) is not None
+
+    @pytest.mark.asyncio
+    async def test_revoke_rejects_bad_signature(
+        self,
+        client: TestClient,
+        repository: InMemorySessionRepository,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """⚠️ **签名不对要拒** —— ** 不然谁都能让你作废别人的会话 **。
+
+        Args:
+            client: 测试客户端
+            repository: 会话仓储
+            monkeypatch: pytest 的补丁工具
+        """
+        monkeypatch.setenv("SITE_LOGOUT_SECRET", "expected-secret")
+
+        _r1, token1 = await await_create(repository, "user-1")
+
+        response = client.post(
+            "/api/identity/session/revoke",
+            json={
+                "event_type": "identity.user_logged_out",
+                "user_id": "user-1",
+                "scope": "all",
+                "occurred_at": "2026-12-04T00:00:00+00:00",
+            },
+            headers={"X-Scholar-Signature": "wrong"},
+        )
+
+        assert response.status_code == 401
+        #  ** 会话还在 **。
+        assert await await_find(repository, token1) is not None
+
+    @pytest.mark.asyncio
+    async def test_revoke_accepts_correct_signature(
+        self,
+        client: TestClient,
+        repository: InMemorySessionRepository,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """⚠️ **签名对了要通过**。
+
+        Args:
+            client: 测试客户端
+            repository: 会话仓储
+            monkeypatch: pytest 的补丁工具
+        """
+        monkeypatch.setenv("SITE_LOGOUT_SECRET", "expected-secret")
+
+        _r1, token1 = await await_create(repository, "user-1")
+
+        body = {
+            "event_type": "identity.user_logged_out",
+            "user_id": "user-1",
+            "scope": "all",
+            "occurred_at": "2026-12-04T00:00:00+00:00",
+        }
+        payload = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        signature = hmac.new(
+            b"expected-secret",
+            payload.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+        response = client.post(
+            "/api/identity/session/revoke",
+            json=body,
+            headers={"X-Scholar-Signature": signature},
+        )
+
+        assert response.status_code == 204
+        assert await await_find(repository, token1) is None

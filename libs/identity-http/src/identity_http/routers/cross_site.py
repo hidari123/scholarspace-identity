@@ -32,6 +32,9 @@ POST /session/callback       →     建本站会话 + 下发 cookie
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import os
 from functools import cache
 from typing import Annotated, Any
@@ -101,6 +104,22 @@ class CallbackRequest(_StrictModel):
     email: str = Field(default="", description="邮箱")
     #: 角色列表。
     roles: list[str] = Field(default_factory=list, description="角色列表")
+
+
+class RevokePayload(_StrictModel):
+    """退出通知的请求体。
+
+    ⚠️ **identity 发的「退出所有设备」通知 **。
+    """
+
+    #: 事件类型 —— ** `identity.user_logged_out` **。
+    event_type: str = Field(default="", description="事件类型")
+    #: 用户 id —— ** 这些会话要作废 **。
+    user_id: str = Field(description="用户 ID")
+    #: 退出范围。
+    scope: str = Field(default="all", description="退出范围")
+    #: 发生时间。
+    occurred_at: str = Field(default="", description="发生时间")
 
 
 class SessionResponse(_StrictModel):
@@ -245,3 +264,49 @@ async def logout_endpoint(
             )
         ),
     )
+
+
+@router.post("/revoke", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_endpoint(
+    payload: RevokePayload,
+    request: Request,
+    repository: Annotated[Any, Depends(get_session_repository)],
+) -> None:
+    """接收「退出所有设备」通知 —— **作废该用户的本地会话**。
+
+    ⚠️ **这是 identity 通知各站的回调地址 **——
+    ** ** 用户点「退出所有设备」时，** identity 会 POST 到这儿 **。
+
+    ⚠️ **⚠️ 必须验签名 **——
+    ** ** 不验的话，** 任何人都能让你作废别人的会话 **。
+
+    Args:
+        payload: 退出通知
+        request: HTTP 请求
+        repository: 会话仓储
+
+    Raises:
+        HTTPException: 签名不对
+    """
+    expected = os.environ.get("SITE_LOGOUT_SECRET", "")
+    if expected:
+        signature = request.headers.get("x-scholar-signature", "")
+        payload_body = json.dumps(
+            payload.model_dump(),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        expected_signature = hmac.new(
+            expected.encode("utf-8"),
+            payload_body.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(expected_signature, signature):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "invalid_signature", "message": "签名不对"},
+            )
+
+    if payload.user_id:
+        await repository.delete_all_for_user(payload.user_id)
