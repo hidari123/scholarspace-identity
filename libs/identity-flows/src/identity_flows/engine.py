@@ -180,7 +180,12 @@ class FlowResult:
         return self.context.events if self.context else []
 
 
-def run_flow(flow: Flow, context: StageContext) -> FlowResult:
+def run_flow(
+    flow: Flow,
+    context: StageContext,
+    *,
+    resume_from: str | None = None,
+) -> FlowResult:
     """执行流程（内部）。
 
     算法：
@@ -189,11 +194,55 @@ def run_flow(flow: Flow, context: StageContext) -> FlowResult:
          - 要求某 Stage → 跳到那个 Stage（若已在流程里）
          - 拒绝 → 返回 DENIED
       3. 全部 Stage 跑完 → COMPLETED
-    """
-    # 记录已跑过的 stage，避免策略反复要求同一个 stage 造成死循环
-    executed: set[str] = set()
-    index = 0
 
+    ⚠️ **`resume_from` 是「挂起后回来」的入口** ——
+       ** 用户点验证邮件链接回来时 **，
+       ** ** 要从「发信」这一步**之后**接着跑 **，
+       ** ** 而不是从头再跑一遍 **。
+
+       ** ⇒ 不然 `EmailVerificationStage` 会再跑一次 **，
+       ** ** 又挂起 **，** 永远完不成 **。
+
+    Args:
+        flow: 流程
+        context: 上下文
+        resume_from: 从这个 stage_id **之后** 开始
+    """
+    if resume_from is not None:
+        #  ** 找到位置 **——** 跳过它和它前面所有的 stage **。
+        ids = [stage.stage_id for stage in flow.stages]
+        if resume_from not in ids:
+            return FlowResult(
+                status=FlowStatus.FAILED,
+                context=context,
+                error=f"{flow.error_prefix}.unknown_stage",
+            )
+        index = ids.index(resume_from) + 1
+        #  ** 记录「前面跑过了」 **——
+        #   ** ** 免得策略又要求它们 **。
+        return _run_from(flow, context, index, executed=set(ids[:index]))
+    return _run_from(flow, context, 0, executed=set())
+
+
+def _run_from(
+    flow: Flow,
+    context: StageContext,
+    index: int,
+    *,
+    executed: set[str],
+) -> FlowResult:
+    """从指定位置跑流程（内部）。
+
+    Args:
+        flow: 流程
+        context: 上下文
+        index: 起始下标
+        executed: 已经跑过的 stage id
+
+    Returns:
+        执行结果
+    """
+    #  ** 已跑过的 stage **——** 避免策略反复要求同一个 stage 造成死循环 **。
     while index < len(flow.stages):
         stage = flow.stages[index]
 
@@ -296,10 +345,22 @@ class BindEmailStage:
         except ValueError:
             return StageResult(ok=False, error="common.identity.error.invalid_email")
 
+        #  ** ⚠️ 昵称从 context 拿 **——
+        #   ** ** 没有就是 None **（** 允许不填 **）。
+        display_name = context.get("display_name")
+        name = str(display_name).strip() if display_name else ""
+
         if context.user is None:
-            context.user = User.create(email=address)
+            context.user = User.create(
+                email=address,
+                display_name=name or None,
+            )
         else:
             context.user = context.user.with_email(address)
+            if name and not context.user.display_name:
+                #  ** ⚠️ 用 `replace` **——
+                #   ** ** 手动抄字段以后加字段就漏了 **。
+                context.user = replace(context.user, display_name=name)
 
         context.pending_email = None
         return StageResult(ok=True)

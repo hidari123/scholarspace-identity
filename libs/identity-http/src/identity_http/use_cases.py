@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from identity_core.entities import Credential, CredentialType, EmailAddress, User
+from identity_core.entities import CredentialType, User
 from identity_core.security import SecurityEvent, SecurityEventType
 from identity_core.sessions import SESSION_TTL_SECONDS, Session, generate_token
 from identity_core.verification import (
@@ -31,6 +31,7 @@ from identity_core.verification import (
 )
 from identity_providers import BcryptHasher
 
+from identity_http.flows import build_credential, run_signup_flow
 from identity_http.identity_ports import (
     EmailSender,
     IdentitySessionRepository,
@@ -311,16 +312,27 @@ async def sign_up(
         await _notify_email_already_registered(context.tokens, context.email, existing)
         return SignUpResult()
 
-    email_address = EmailAddress(value=normalized)
-    user = User.create(email=email_address, display_name=display_name.strip() or None)
-    await context.users.save(user)
-    await context.credentials.save(
-        Credential(
-            user_id=user.user_id,
-            credential_type=CredentialType.PASSWORD,
-            secret_hash=hash_password(password),
-        )
+    #  ⚠️ ⚠️ ⚠️ 走流程引擎 ⚠⚠️ ⚠═
+    #   ** 「收集邮箱 → 收集密码 → 绑定邮箱 → **发验证信（挂起）** → 验证 → 建用户」**
+    #   ** ** 这是「消除账号枚举」的机制 **——
+    #   ** ** 流程没跑完 ⇒ **不给会话** **。
+    outcome = await run_signup_flow(
+        address=normalized,
+        password=password,
+        display_name=display_name,
     )
+
+    if outcome.user is None:
+        #  ** 流程没产出用户 **——** 说明卡在某一 stage **。
+        raise AuthenticationError(
+            outcome.error or "invalid_request",
+            "注册流程未完成",
+            status_code=400,
+        )
+
+    user = outcome.user
+    await context.users.save(user)
+    await context.credentials.save(build_credential(user, password))
 
     await request_email_verification(context.tokens, context.email, user)
     return SignUpResult()

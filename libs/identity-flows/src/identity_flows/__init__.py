@@ -6,7 +6,6 @@
 from identity_flows.engine import (
     BindEmailStage,
     BindPhoneStage,
-    CreateUserStage,
     Flow,
     FlowResult,
     FlowStatus,
@@ -22,9 +21,17 @@ from identity_flows.flows import (
     SignUpOAuthStage,
     SignUpPasswordStage,
     SignUpSmsStage,
+    get_email_verified_signup_flow,
+    get_signin_mfa_flow,
     get_signup_flow,
 )
 from identity_flows.runner import continue_flow, run_signup
+from identity_flows.stages import (
+    CreateUserStage,
+    EmailVerificationStage,
+    RequireVerifiedEmailStage,
+    TotpVerificationStage,
+)
 
 __version__ = "0.1.0"
 
@@ -33,9 +40,11 @@ __all__ = [
     "BindEmailStage",
     "BindPhoneStage",
     "CreateUserStage",
+    "EmailVerificationStage",
     "Flow",
     "FlowResult",
     "FlowStatus",
+    "RequireVerifiedEmailStage",
     "SignUpEmailStage",
     "SignUpOAuthStage",
     "SignUpPasswordStage",
@@ -44,8 +53,11 @@ __all__ = [
     "StageContext",
     "StageError",
     "StageResult",
+    "TotpVerificationStage",
     "__version__",
     "continue_flow",
+    "get_email_verified_signup_flow",
+    "get_signin_mfa_flow",
     "get_signup_flow",
     "run_flow",
     "run_signup",

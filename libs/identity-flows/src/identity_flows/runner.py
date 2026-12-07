@@ -60,13 +60,31 @@ def run_signup(
 def continue_flow(
     flow: Flow,
     context: StageContext,
+    *,
+    resume_from: str | None = None,
 ) -> FlowResult:
     """继续一个挂起的流程。
 
     ⚠️ 用于「用户补邮箱后继续注册」这类场景 ——
        流程状态存在外部（session / redis），这里只负责继续跑。
+
+    ⚠️ **`resume_from` 是「从哪一步之后接着跑」** ——
+       ** ** 用户点验证邮件链接回来时 **，
+       ** ** 要从「发信」这一步**之后**接着跑 **，
+       ** ** 而不是从头再跑一遍 **。
+
+       ** ⇒ 不然 `EmailVerificationStage` 会再跑一次 **，
+       ** ** 又挂起 **，** 永远完不成 **。
+
+    Args:
+        flow: 流程
+        context: 上下文
+        resume_from: 从这个 stage_id **之后** 开始
+
+    Returns:
+        流程结果
     """
-    result = _execute(flow, context)
+    result = _execute(flow, context, resume_from=resume_from)
 
     if result.status is FlowStatus.COMPLETED and result.user is not None:
         _emit_registered_event(context, result.user)
@@ -74,7 +92,12 @@ def continue_flow(
     return result
 
 
-def _execute(flow: Flow, context: StageContext) -> FlowResult:
+def _execute(
+    flow: Flow,
+    context: StageContext,
+    *,
+    resume_from: str | None = None,
+) -> FlowResult:
     """执行流程（内部）。
 
     ⚠️ 延迟 import 是为了避免 engine ↔ runner 的循环依赖：
@@ -83,4 +106,4 @@ def _execute(flow: Flow, context: StageContext) -> FlowResult:
     """
     from identity_flows.engine import run_flow  # noqa: PLC0415
 
-    return run_flow(flow, context)
+    return run_flow(flow, context, resume_from=resume_from)

@@ -20,10 +20,15 @@ from identity_core.policy import EmailRequiredPolicy, PhoneRequiredPolicy
 from identity_flows.engine import (
     BindEmailStage,
     BindPhoneStage,
-    CreateUserStage,
     Flow,
     StageContext,
     StageResult,
+)
+from identity_flows.stages import (
+    CreateUserStage,
+    EmailVerificationStage,
+    RequireVerifiedEmailStage,
+    TotpVerificationStage,
 )
 
 __all__ = [
@@ -32,6 +37,8 @@ __all__ = [
     "SignUpOAuthStage",
     "SignUpPasswordStage",
     "SignUpSmsStage",
+    "get_email_verified_signup_flow",
+    "get_signin_mfa_flow",
     "get_signup_flow",
 ]
 
@@ -56,6 +63,14 @@ class SignUpEmailStage:
             )
 
         context.pending_email = str(email)
+
+        #  ** ⚠️ 昵称要一起带下去 **——
+        #   ** ** `BindEmailStage` 建用户时要用 **，
+        #   ** ** 不带的话用户的昵称就没了 **。
+        display_name = context.get("display_name")
+        if display_name:
+            context.set("display_name", str(display_name))
+
         return StageResult(ok=True)
 
 
@@ -198,6 +213,42 @@ _SIGNUP_SMS = Flow(
     policies=(EmailRequiredPolicy(), PhoneRequiredPolicy()),
 )
 
+#: ⚠️ **邮箱注册（消除枚举版）**——
+#: ** ** 邮箱 → 密码 → **发验证信（挂起）** → 绑定邮箱 → 建用户 **。
+#:
+#: ** ⇒ 流程跑到「发验证信」就挂起 **——
+#: ** ** 用户点邮件链接回来才继续 **。
+#: ** ⇒ 「验证之前不给会话」**。
+#:
+#: ** ⚠️ 注意顺序 **——
+#: ** `EmailVerificationStage` 在 `BindEmailStage` **前面 **，
+#: ** 因为**要先把邮箱写进 context 才能发信**。
+_SIGNUP_EMAIL_VERIFIED = Flow(
+    name="signup_email_verified",
+    stages=(
+        SignUpEmailStage(),
+        SignUpPasswordStage(),
+        BindEmailStage(),
+        EmailVerificationStage(),
+        RequireVerifiedEmailStage(),
+        CreateUserStage(),
+    ),
+    policies=(EmailRequiredPolicy(),),
+)
+
+#: ⚠️ **登录流程（含二次验证）**——
+#: ** ** 凭据校验 → **要 MFA 就挂起** **。
+#:
+#: ** ⇒ authentik 的「staged user」模型 **——
+#: ** ** 用户还没「完全登录」，** 流程可以挂着等 MFA **。
+_SIGNIN_WITH_MFA = Flow(
+    name="signin_with_mfa",
+    stages=(
+        TotpVerificationStage(),
+    ),
+    policies=(),
+)
+
 #: 全部注册流程
 SIGNUP_FLOWS: dict[str, Flow] = {
     "email": _SIGNUP_EMAIL,
@@ -209,5 +260,32 @@ SIGNUP_FLOWS: dict[str, Flow] = {
 
 
 def get_signup_flow(method: str) -> Flow | None:
-    """按注册方式取流程。"""
+    """按注册方式取流程。
+
+    Args:
+        method: 注册方式
+
+    Returns:
+        流程；不支持的方式返回 `None`
+    """
     return SIGNUP_FLOWS.get(method)
+
+
+def get_email_verified_signup_flow() -> Flow:
+    """取「邮箱验证版」的注册流程。
+
+    ** ⇒ 消除账号枚举的那一条 **。
+
+    Returns:
+        流程
+    """
+    return _SIGNUP_EMAIL_VERIFIED
+
+
+def get_signin_mfa_flow() -> Flow:
+    """取「含二次验证」的登录流程。
+
+    Returns:
+        流程
+    """
+    return _SIGNIN_WITH_MFA
