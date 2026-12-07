@@ -62,7 +62,7 @@ const SESSION_COOKIE_NAME = 'scholarspace_site_session';
 const PROTECTED_PREFIXES = ['/account', '/settings', '/library', '/papers'];
 
 /** identity 服务的地址。 */
-const IDENTITY_URL = process.env.IDENTITY_URL ?? 'http://127.0.0.1:8001';
+const IDENTITY_URL = process.env.IDENTITY_URL ?? 'http://127.0.0.1:8002';
 
 /** 本站自己的 client id。 */
 const CLIENT_ID = process.env.SITE_CLIENT_ID ?? 'identity';

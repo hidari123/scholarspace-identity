@@ -18,8 +18,18 @@
  */
 import type { SignInFormValues, SignInMethod } from '@scholarspace/identity-ui/validation';
 
-/** 后端基址。 */
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8001';
+/**
+ * 后端基址。
+ *
+ * ⚠️ **默认指向 identity 仓的 `identity-http` 服务（8002）** ——
+ *   **「你是谁」的服务在 identity 仓 **，
+ *   ** 组装仓的 `auth` 服务只管「你能做什么」**（** 角色 / 停用 / 审计 **）。
+ *
+ * ⚠️ **端点路径跟迁移前完全一致 **——
+ *   ** `/api/v1/auth/sign-in` / `sign-up` / `email-code` / `password-reset` **……
+ *   ** ** 所以前端代码一行都不用改 **。
+ */
+const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
 
 /**
  * 把后端的错误码映射成本站的 i18n key。

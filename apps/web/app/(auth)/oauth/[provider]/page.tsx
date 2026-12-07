@@ -12,7 +12,7 @@
 
 import { redirect } from 'next/navigation';
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8001';
+const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
 
 export interface OAuthCallbackPageProps {
   /** 路由参数（Next 16 里是 Promise）。 */

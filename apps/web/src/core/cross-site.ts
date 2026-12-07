@@ -33,7 +33,7 @@ import { cookies } from 'next/headers';
 
 /** identity 服务的地址 —— ** 服务端专用 **。 */
 const IDENTITY_URL =
-  process.env.IDENTITY_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8001';
+  process.env.IDENTITY_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
 
 /** 本站的后端地址（** identity-http **）—— ** 站本地会话存在那儿 **。 */
 const SITE_API_URL = process.env.SITE_API_URL ?? 'http://127.0.0.1:8002';
