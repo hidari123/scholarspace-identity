@@ -26,6 +26,8 @@ from identity_http.routers import (
     identity_logout,
     identity_mfa,
     identity_providers,
+    identity_seed,
+    identity_users,
 )
 
 __all__ = ["create_app"]
@@ -129,6 +131,10 @@ def create_app(**kwargs: Any) -> FastAPI:
     app.include_router(identity_logout.router)
     #  ** 第三方授权 + 验证码 + 找回密码 **。
     app.include_router(identity_providers.router)
+    #  ** 种子端点 **——** 部署时**没有邮件服务器**也能建出第一个账号 **。
+    app.include_router(identity_seed.router)
+    #  ** 用户的只读查询 **——** 给组装仓问「这人存在吗」**。
+    app.include_router(identity_users.router)
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next: Any) -> Any:
