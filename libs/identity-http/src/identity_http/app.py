@@ -23,6 +23,7 @@ from identity_http.routers import (
     identity_auth,
     identity_cross_site,
     identity_logout,
+    identity_mfa,
     identity_providers,
 )
 
@@ -116,6 +117,7 @@ def create_app(**kwargs: Any) -> FastAPI:
     #  ** 身份侧 **——
     #   ** identity 自己的会话 + 应用门户 **。
     app.include_router(identity_auth.router)
+    app.include_router(identity_mfa.router)
     #  ** 跨站换票（身份侧）**——
     #   ** 「一次登录，全站通行」的 identity 这侧 **。
     app.include_router(identity_cross_site.router)

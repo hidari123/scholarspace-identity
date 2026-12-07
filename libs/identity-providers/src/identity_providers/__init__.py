@@ -26,12 +26,23 @@ from identity_providers.password.email_password import (
     PasswordHasher,
     generate_verification_code,
 )
+from identity_providers.webauthn import (
+    AssertionInput,
+    TotpError,
+    TotpService,
+    WebAuthnError,
+    WebAuthnService,
+    b64url_decode,
+    b64url_encode,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
     # 密码
     "Argon2Hasher",
+    # 二次验证
+    "AssertionInput",
     "BcryptHasher",
     # 基础
     "CredentialProvider",
@@ -48,10 +59,16 @@ __all__ = [
     "PasswordHasher",
     "ProviderError",
     "ProviderProfile",
+    "TotpError",
+    "TotpService",
+    "WebAuthnError",
+    "WebAuthnService",
     # 微信
     "WechatConfig",
     "WechatOAuthError",
     "WechatProvider",
     "__version__",
+    "b64url_decode",
+    "b64url_encode",
     "generate_verification_code",
 ]

@@ -11,7 +11,10 @@
 
 from __future__ import annotations
 
+import os
 from functools import cache
+
+from identity_providers import TotpService, WebAuthnService
 
 from identity_http.cross_site_ports import CrossSiteContext
 from identity_http.email import build_email_sender
@@ -22,6 +25,8 @@ from identity_http.identity_ports import (
     SecurityEventRepository,
     VerificationTokenRepository,
 )
+from identity_http.mfa import MfaContext
+from identity_http.mfa_ports import MfaRepository, WebAuthnChallengeRepository
 from identity_http.storage.cross_site_memory import (
     InMemoryAuthorizationCodeRepository,
     StaticClientRegistry,
@@ -33,6 +38,10 @@ from identity_http.storage.identity_memory import (
     InMemoryVerificationTokenRepository,
 )
 from identity_http.storage.in_memory import InMemoryRepositories
+from identity_http.storage.mfa_memory import (
+    InMemoryMfaRepository,
+    InMemoryWebAuthnChallengeRepository,
+)
 from identity_http.use_cases import IdentityContext
 
 __all__ = [
@@ -40,10 +49,15 @@ __all__ = [
     "build_email_sender",
     "build_identity_context",
     "build_identity_sessions",
+    "build_mfa_context",
+    "build_mfa_repository",
     "build_oauth_states",
     "build_repositories",
     "build_security_events",
+    "build_totp_service",
     "build_verification_tokens",
+    "build_webauthn_challenges",
+    "build_webauthn_service",
 ]
 
 
@@ -152,4 +166,78 @@ def build_cross_site_context() -> CrossSiteContext:
     return CrossSiteContext(
         authorization_codes=InMemoryAuthorizationCodeRepository(),
         clients=StaticClientRegistry(),
+    )
+
+
+@cache
+def build_mfa_repository() -> MfaRepository:
+    """组装 MFA 配置仓储。
+
+    ⚠️ ** 默认是内存实现 **——
+    ** ** 生产环境在这里换成真库 **，
+    ** ** ** 并且**必须加密存 TOTP 密钥** **。
+
+    Returns:
+        MFA 仓储
+    """
+    return InMemoryMfaRepository()
+
+
+@cache
+def build_webauthn_challenges() -> WebAuthnChallengeRepository:
+    """组装 WebAuthn challenge 仓储。
+
+    ⚠️ ** ** challenge 是一次性的 **——
+    ** ** 生产环境要用带 TTL 的 Redis **。
+
+    Returns:
+        challenge 仓储
+    """
+    return InMemoryWebAuthnChallengeRepository()
+
+
+@cache
+def build_webauthn_service() -> WebAuthnService:
+    """组装 WebAuthn 服务。
+
+    ⚠️ **`rp_id` 是「站点域名」**——
+    ** ** ** 通行密钥**只在这个域名下能用 **，
+    ** ** ** 这就是它抗钓鱼的原因 **。
+
+    ⚠️ ** `allowed_origins` **——
+    ** ** ** ** 必须精确匹配 **（** RFC 9700 §2.1 **）。
+
+    Returns:
+        WebAuthn 服务
+    """
+    origins = os.environ.get("WEBAUTHN_ALLOWED_ORIGINS", "")
+    return WebAuthnService(
+        rp_id=os.environ.get("WEBAUTHN_RP_ID", "127.0.0.1"),
+        rp_name=os.environ.get("WEBAUTHN_RP_NAME", "ScholarSpace"),
+        allowed_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
+    )
+
+
+@cache
+def build_totp_service() -> TotpService:
+    """组装 TOTP 服务。
+
+    Returns:
+        TOTP 服务
+    """
+    return TotpService()
+
+
+@cache
+def build_mfa_context() -> MfaContext:
+    """组装 MFA 上下文。
+
+    Returns:
+        MFA 上下文
+    """
+    return MfaContext(
+        repository=build_mfa_repository(),
+        challenges=build_webauthn_challenges(),
+        webauthn=build_webauthn_service(),
+        totp=build_totp_service(),
     )

@@ -17,7 +17,9 @@
 from __future__ import annotations
 
 import os
+import secrets
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -27,7 +29,9 @@ from identity_providers import BcryptHasher
 from identity_http.applications import build_applications
 from identity_http.composition import (
     build_identity_context,
+    build_mfa_repository,
     build_repositories,
+    build_webauthn_challenges,
 )
 from identity_http.email import build_email_sender
 from identity_http.identity_ports import EmailSender
@@ -332,6 +336,22 @@ async def sign_in_endpoint(
         ) from exc
 
     await limiter.record_success(ip, account)
+
+    #  ⚠️ ⚠️ ⚠️ MFA 闸门 ⚠⚠️ ⚠═
+    #   ** 密码对了 **不等于** 登录成功 **——
+    #   ** ** 开了二次验证的用户 **还要再验一道 **。
+    #
+    #   ** ⇒ 这里**先不发会话** **，
+    #   ** ** 改发一个「需要 MFA」的挑战 **，
+    #   ** ** 前端拿到挑战去走 MFA **，
+    #   ** ** 过了再换正式会话 **。
+    if await _mfa_required(session.user_id):
+        mfa_challenge = await _issue_mfa_challenge(session.user_id)
+        return {
+            "mfa_required": "true",
+            "mfa_challenge": mfa_challenge,
+            "user_id": str(session.user_id),
+        }
     _set_session_cookie(response, plain, True)
 
     return {
@@ -499,3 +519,43 @@ async def applications_endpoint(
     registry = build_applications()
 
     return [app.to_dict() for app in registry.visible_to(frozenset())]
+
+
+# ══════════════════════════════════════════════════════════
+# MFA 闸门
+# ══════════════════════════════════════════════════════════
+
+
+async def _mfa_required(user_id: UUID) -> bool:
+    """这个用户开了二次验证吗。
+
+    ⚠️ ** 没开就跳过 **——
+    ** ** ** 绝大多数用户不会开 **，
+    ** ** ** **每次登录都问一遍会烦死 **。
+
+    Args:
+        user_id: 用户 ID
+
+    Returns:
+        开了返回 `True`
+    """
+    secret = await build_mfa_repository().get(str(user_id))
+    return secret is not None and secret.enabled
+
+
+async def _issue_mfa_challenge(user_id: UUID) -> str:
+    """发一个「MFA 挑战」。
+
+    ⚠️ ** 挑战是**一次性的** **——
+    ** ** ** 存在 challenge 仓储里 **，
+    ** ** ** 验证完就删 **。
+
+    Args:
+        user_id: 用户 ID
+
+    Returns:
+        挑战
+    """
+    challenge = secrets.token_urlsafe(32)
+    await build_webauthn_challenges().put(challenge, str(user_id), purpose="login")
+    return challenge
