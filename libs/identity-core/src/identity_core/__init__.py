@@ -6,6 +6,13 @@
    公开 API 只从这里导出。禁止 `from identity_core.entities import ...`。
 """
 
+from identity_core.access import (
+    AccessDecision,
+    AccessPolicy,
+    PolicyBinding,
+    PolicyEffect,
+    evaluate_access,
+)
 from identity_core.application import Application, ApplicationIcon
 from identity_core.credentials import (
     COMMON_PASSWORDS,
@@ -130,6 +137,7 @@ __all__ = [
     "__version__",
     "build_verification_token",
     "constant_time_equals",
+    "evaluate_access",
     "evaluate_policies",
     "generate_authorization_code",
     "generate_token",

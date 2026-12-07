@@ -21,10 +21,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from identity_core.application import Application, ApplicationIcon
 from identity_core.mfa import MfaSecret, TotpSecret, WebAuthnCredential
 
 from identity_http import composition
 from identity_http.app import create_app
+from identity_http.applications import ApplicationRegistry
 from identity_http.composition import (
     build_mfa_context,
     build_mfa_repository,
@@ -339,3 +341,112 @@ class TestSignInMfaGate:
         body = response.json()
         assert "mfa_required" not in body
         assert "scholarspace_session" in response.headers.get("set-cookie", "")
+
+
+class TestApplicationRoleFilter:
+    """门户的角色过滤。
+
+    ⚠️ ** ⚠️ 核心 **——
+    ** ** 「谁能用哪个应用」**必须由后端判断 **，
+    ** ** ** 前端过滤等于没过滤 **。
+    """
+
+    def test_applications_visible_without_roles(self, client: TestClient) -> None:
+        """⚠️ ** 没有角色 **⇒ ** ** 但应用**没有 `allowed_roles`**⇒ ** ** 都能看见 **。
+
+        ⚠️ ** authentik 的规则 **：
+        > 「应用没有绑定 policy 时，用户默认有访问权」。
+
+        Args:
+            client: 客户端
+        """
+        user_id = _sign_up(client)
+
+        users = composition.build_repositories().users
+        user = _find_user(users)
+        _run(users.mark_email_verified(user.user_id))
+
+        response = client.post(
+            "/api/v1/auth/sign-in",
+            json={"method": "email", "email": TEST_EMAIL, "password": TEST_PASSWORD},
+        )
+        assert response.status_code == 200
+
+        apps = client.get("/api/v1/auth/applications")
+        assert apps.status_code == 200
+        del user_id
+
+    def test_applications_requires_login(self, client: TestClient) -> None:
+        """⚠️ ** 没登录看不到应用列表 **。
+
+        ** ** ** 否则就暴露了「我们有哪些站」** **。
+
+        Args:
+            client: 客户端
+        """
+        response = client.get("/api/v1/auth/applications")
+
+        assert response.status_code == 401
+
+
+class TestRoleFilterEffect:
+    """角色过滤**真的**起作用。
+
+    ⚠️ ** ⚠️ 为什么要有这个测试 **——
+    ** ** 「没有 `allowed_roles` 的应用**所有人都能看见」**
+    ** ** ** 这本身**证明不了过滤逻辑被调用过 **。
+
+    ** ⇒ 用一个**带 `allowed_roles` 的应用**来测 **。
+    """
+
+    async def test_app_with_allowed_roles_is_filtered_out(self) -> None:
+        """⚠️ ** ⚠️ 没有角色的用户 **看不到** `allowed_roles` 限制的应用 **。
+
+        Args:
+            无
+        """
+        registry = ApplicationRegistry(
+            applications={
+                "open": Application(
+                    app_id="open",
+                    name="公开应用",
+                    launch_url="http://127.0.0.1:3199",
+                    icon=ApplicationIcon(kind=ApplicationIcon.EMOJI, value="🌍"),
+                ),
+                "vip": Application(
+                    app_id="vip",
+                    name="会员应用",
+                    launch_url="http://127.0.0.1:3198",
+                    icon=ApplicationIcon(kind=ApplicationIcon.EMOJI, value="💎"),
+                    allowed_roles=("platform_admin",),
+                ),
+            },
+        )
+
+        #  ** 没有角色 **⇒ ** ** 只能看见公开的 **。
+        visible = registry.visible_to(frozenset())
+        assert [app.app_id for app in visible] == ["open"]
+
+        #  ** 有角色 **⇒ ** ** 两个都能看见 **。
+        visible = registry.visible_to(frozenset({"platform_admin"}))
+        assert [app.app_id for app in visible] == ["open", "vip"]
+
+    async def test_hidden_app_is_not_shown(self) -> None:
+        """⚠️ ** `hidden_from_portal` 的应用**不显示 **。
+
+        Args:
+            无
+        """
+        registry = ApplicationRegistry(
+            applications={
+                "hidden": Application(
+                    app_id="hidden",
+                    name="隐藏应用",
+                    launch_url="http://127.0.0.1:3197",
+                    icon=ApplicationIcon(kind=ApplicationIcon.EMOJI, value="🔒"),
+                    hidden_from_portal=True,
+                ),
+            },
+        )
+
+        assert registry.visible_to(frozenset({"platform_admin"})) == ()

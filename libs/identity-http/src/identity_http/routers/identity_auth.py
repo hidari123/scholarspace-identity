@@ -26,6 +26,7 @@ from fastapi.responses import RedirectResponse
 from identity_core.security import SecurityEvent, SecurityEventType
 from identity_providers import BcryptHasher
 
+from identity_http.access import build_role_provider
 from identity_http.applications import build_applications
 from identity_http.composition import (
     build_identity_context,
@@ -520,10 +521,14 @@ async def applications_endpoint(
         )
 
     #  ** ⚠️ 角色过滤等 Policy/Binding 做完再接 **——
-    #   ** ** 现在所有登录用户都能看到全部应用 **。
+    #  ⚠️ ⚠️ ⚠️ 角色过滤 ⚠⚠️ ⚠═
+    #   ** 角色**在组装仓**（** ADR-0017 **）**，
+    #   ** 这里去问它 **。
+    #   ** ** 拿不到就当「没有角色」**——** ** 保守 **。
+    roles = await build_role_provider().roles_of(str(session.user_id))
     registry = build_applications()
 
-    return [app.to_dict() for app in registry.visible_to(frozenset())]
+    return [app.to_dict() for app in registry.visible_to(roles)]
 
 
 # ══════════════════════════════════════════════════════════
