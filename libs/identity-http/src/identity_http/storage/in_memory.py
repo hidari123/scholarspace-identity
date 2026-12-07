@@ -281,8 +281,17 @@ class InMemorySessionRepository:
         return len(doomed)
 
 
+@dataclass
 class InMemoryRepositories:
-    """四个仓储的容器 —— 方便整体注入。"""
+    """四个仓储的容器 —— 方便整体注入。
+
+    ⚠️ ** 必须有 `@dataclass` 装饰器 **——
+    ** ** 否则 `field(default_factory=...)` 只是普通类属性 **，
+    ** ** 访问 `repositories.users` 拿到的是 `Field` 对象而不是仓储实例 **。
+
+    ** ⚠️ 实测踩过 **：
+    ** 报 `'Field' object has no attribute 'get_by_email'` **。
+    """
 
     users: InMemoryUserRepository = field(default_factory=InMemoryUserRepository)
     credentials: InMemoryCredentialRepository = field(default_factory=InMemoryCredentialRepository)
