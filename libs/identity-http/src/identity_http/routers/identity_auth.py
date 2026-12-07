@@ -281,7 +281,7 @@ async def sign_in_endpoint(
     response: Response,
     context: Annotated[Any, Depends(get_identity_context)],
     limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """邮箱 + 密码登录。
 
     ⚠️ ** 有指数退避的限流 **——
@@ -351,6 +351,11 @@ async def sign_in_endpoint(
             "mfa_required": "true",
             "mfa_challenge": mfa_challenge,
             "user_id": str(session.user_id),
+            #  ** ⚠️ ⚠️ ⚠️ 已启用的方式 **
+            #   ** ** **必须在这里返回 **——
+            #   ** ** 因为 MFA 闸门**没发 cookie** **，
+            #   ** ** 前端**没法用会话去问 `/mfa/methods`** **。
+            "mfa_methods": await _mfa_methods(session.user_id),
         }
     _set_session_cookie(response, plain, True)
 
@@ -559,3 +564,22 @@ async def _issue_mfa_challenge(user_id: UUID) -> str:
     challenge = secrets.token_urlsafe(32)
     await build_webauthn_challenges().put(challenge, str(user_id), purpose="login")
     return challenge
+
+
+async def _mfa_methods(user_id: UUID) -> list[str]:
+    """列这个用户已启用的二次验证方式（** 内部 **）。
+
+    ⚠️ ** 登录响应里要带它 **——
+    ** ** 因为 MFA 闸门**没发 cookie** **，
+    ** ** 前端**没法用会话去问 `/mfa/methods`** **。
+
+    Args:
+        user_id: 用户 ID
+
+    Returns:
+        方式列表
+    """
+    secret = await build_mfa_repository().get(str(user_id))
+    if secret is None:
+        return []
+    return [str(method) for method in secret.methods()]

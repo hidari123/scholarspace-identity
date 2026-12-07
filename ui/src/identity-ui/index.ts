@@ -25,6 +25,7 @@
 export { AuthPanel, type AuthPanelProps } from './components/AuthPanel';
 export { AuthSwitchLink, type AuthSwitchLinkProps } from './components/AuthSwitchLink';
 export { ForgotPasswordForm, type ForgotPasswordFormProps } from './components/ForgotPasswordForm';
+export { MfaChallengeForm, type MfaChallengeFormProps } from './components/MfaChallengeForm';
 export { OtpInput, type OtpInputProps } from './components/OtpInput';
 export { OtpVerifyForm, type OtpVerifyFormProps } from './components/OtpVerifyForm';
 export {

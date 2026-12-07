@@ -16,13 +16,14 @@
  * - ** 两层可以各自单独测试 **。
  */
 
-import { SignInForm } from '@scholarspace/identity-ui';
+import { MfaChallengeForm, SignInForm } from '@scholarspace/identity-ui';
 import type { SignInFormValues, SignInMethod } from '@scholarspace/identity-ui/validation';
 import { AuthFooter, AuthPage, SiteBrand, SiteUserTrigger } from '@scholarspace/ui';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { api } from '../../api';
+import * as mfaApi from '../../api/mfa';
 
 /**
  * 登录页。
@@ -32,6 +33,13 @@ import { api } from '../../api';
 export function SignInScreen() {
   const router = useRouter();
 
+  //  ⚠️ ⚠️ ⚠️ MFA 挑战状态 ⚠⚠️ ⚠═
+  //   ** 登录时后端发现「这个账号开了 MFA」**，
+  //   ** ** 就**不发会话**，** 改发一个挑战 **。
+  //   ** ⇒ 这里接住挑战，** 走完第二道再跳门户 **。
+  const [mfaChallenge, setMfaChallenge] = useState<string | undefined>(undefined);
+  const [mfaMethods, setMfaMethods] = useState<string[]>([]);
+
   // ⚠️ **提交 —— 成功后跳回主站**
   //   第三方方式不走这个回调（走 onThirdParty），
   //   所以这里只处理 email / sms。
@@ -40,10 +48,54 @@ export function SignInScreen() {
       const errorKey = await api.signIn(method, values);
       if (errorKey) return errorKey;
 
+      //  ⚠️ ⚠️ ⚠️ 没拿到会话 **——
+      //   ** ** 说明后端要 MFA **。
+      const challenge = api.takePendingMfaChallenge();
+      if (challenge) {
+        //  ** ⚠️ ⚠️ ⚠️ 方法是**登录响应里带回来的** **——
+        //   ** ** 因为 MFA 闸门**没发 cookie** **，
+        //   ** ** **没法用会话去问 `/mfa/methods`** **。
+        setMfaMethods(api.takePendingMfaMethods());
+        setMfaChallenge(challenge);
+        return undefined;
+      }
+
       router.push('/');
       return undefined;
     },
     [router],
+  );
+
+  //  ⚠️ ⚠️ ⚠️ MFA 验证 ⚠⚠️ ⚠═
+  //   ** 走完第二道 **才**换到正式会话 **。
+  const handleMfaVerify = useCallback(
+    async (method: 'webauthn' | 'totp', payload: { code?: string; credential?: unknown }) => {
+      if (!mfaChallenge) return 'identity.error.unknown';
+
+      try {
+        if (method === 'webauthn') {
+          //  ** ⚠️ 先拿后端的 challenge **，
+          //   ** ** 再调浏览器的 WebAuthn API **。
+          const options = await mfaApi.beginWebAuthnAuthentication();
+          const credential = await mfaApi.getCredential(options);
+          await mfaApi.completeMfa(
+            mfaChallenge,
+            'webauthn',
+            '',
+            credential as mfaApi.PublicKeyCredentialJson,
+          );
+        } else {
+          await mfaApi.completeMfa(mfaChallenge, 'totp', payload.code ?? '');
+        }
+      } catch (error) {
+        return error instanceof mfaApi.MfaApiError ? error.message : 'identity.error.unknown';
+      }
+
+      setMfaChallenge(undefined);
+      router.push('/');
+      return undefined;
+    },
+    [mfaChallenge, router],
   );
 
   // ⚠️ **第三方登录 —— 先拿授权地址，再跳**
@@ -80,15 +132,24 @@ export function SignInScreen() {
       topRight={<SiteUserTrigger label="登录" />}
       footer={<AuthFooter privacyHref="/privacy" termsHref="/terms" />}
     >
-      <SignInForm
-        onSubmit={handleSubmit}
-        onThirdParty={handleThirdParty}
-        onSwitchToSignUp={() => router.push('/register')}
-        //  ** 「忘记密码」跳真的路由 **——
-        //   ** 之前那个 `href="#forgot-password"` 是个死锚点 **，
-        //   ** 点什么都没有发生 **。
-        onForgotPassword={() => router.push('/forgot-password')}
-      />
+      {mfaChallenge ? (
+        <MfaChallengeForm
+          loading={false}
+          methods={mfaMethods}
+          onCancel={() => setMfaChallenge(undefined)}
+          onVerify={handleMfaVerify}
+        />
+      ) : (
+        <SignInForm
+          onSubmit={handleSubmit}
+          onThirdParty={handleThirdParty}
+          onSwitchToSignUp={() => router.push('/register')}
+          //  ** 「忘记密码」跳真的路由 **——
+          //   ** 之前那个 `href="#forgot-password"` 是个死锚点 **，
+          //   ** 点什么都没有发生 **。
+          onForgotPassword={() => router.push('/forgot-password')}
+        />
+      )}
     </AuthPage>
   );
 }

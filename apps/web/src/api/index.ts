@@ -29,6 +29,12 @@ import type { SignInFormValues, SignInMethod } from '@scholarspace/identity-ui/v
  *   ** `/api/v1/auth/sign-in` / `sign-up` / `email-code` / `password-reset` **……
  *   ** ** 所以前端代码一行都不用改 **。
  */
+/** 待处理的 MFA 挑战 —— ** 登录时后端要二次验证就会带上 **。 */
+let pendingMfaChallenge: string | null = null;
+
+/** 这个用户开了哪些二次验证方式 —— ** 跟挑战一起带回来 **。 */
+let pendingMfaMethods: string[] = [];
+
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
 
 /**
@@ -191,11 +197,57 @@ export const api = {
         }),
       });
 
-      return response.ok ? undefined : await readError(response);
+      if (!response.ok) {
+        return readError(response);
+      }
+
+      //  ⚠️ ⚠️ ⚠️ 后端要 MFA **——
+      //   ** ** 响应里带 `mfa_challenge` **，
+      //   ** ** 而且**没有会话 cookie** **。
+      const body = (await response.json().catch(() => ({}))) as {
+        mfa_challenge?: string;
+        mfa_methods?: string[];
+      };
+      pendingMfaChallenge = body.mfa_challenge ?? null;
+      pendingMfaMethods = body.mfa_methods ?? [];
+
+      return undefined;
     } catch {
       return 'identity.error.network';
     }
   },
+
+  /**
+   * 取「待处理的 MFA 挑战」。
+   *
+   * ⚠️ ** 为什么存在模块级变量里 **——
+   *   ** ** 登录响应带回来的 **，
+   *   ** ** 页面拿到后要**再走一次 MFA** **，
+   *   ** ** 两次调用之间没地方放 **。
+   *
+   * @returns 挑战；没有返回 `undefined`
+   */
+  takePendingMfaChallenge(): string | undefined {
+    const challenge = pendingMfaChallenge;
+    pendingMfaChallenge = null;
+    return challenge ?? undefined;
+  },
+
+    /**
+     * 取「这个用户开了哪些二次验证方式」。
+     *
+     * ⚠️ ** 为什么也放在模块级变量里 **——
+     *   ** ** MFA 闸门**没发 cookie** **，
+     *   ** ** **没法用会话去问 `/mfa/methods`** **。
+     *   ** ** 所以后端**在登录响应里一起带回来**。
+     *
+     * @returns 方式列表
+     */
+    takePendingMfaMethods(): string[] {
+      const methods = pendingMfaMethods;
+      pendingMfaMethods = [];
+      return methods;
+    },
 
   /**
    * 注册。
