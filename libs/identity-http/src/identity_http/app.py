@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from identity_http.routers import (
     auth,
     cross_site,
+    identity_admin,
     identity_auth,
     identity_cross_site,
     identity_impersonation,
@@ -135,6 +136,8 @@ def create_app(**kwargs: Any) -> FastAPI:
     app.include_router(identity_seed.router)
     #  ** 用户的只读查询 **——** 给组装仓问「这人存在吗」**。
     app.include_router(identity_users.router)
+    #  ** 管理面板的后端 **——** ** 管账号、查审计、查同意记录 **（** identity 侧那三块 **）。
+    app.include_router(identity_admin.router)
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next: Any) -> Any:

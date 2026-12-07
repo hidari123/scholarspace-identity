@@ -108,6 +108,17 @@ class InMemoryUserRepository:
         async with self._lock:
             return len(self._users)
 
+    async def list_all(self) -> tuple[User, ...]:
+        """列出**全部**用户。
+
+        ⚠️ ** 「管账号」**要**跨用户**看 **。
+
+        Returns:
+            全部用户
+        """
+        async with self._lock:
+            return tuple(self._users.values())
+
 
 class InMemoryCredentialRepository:
     """内存凭证表。"""

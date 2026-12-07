@@ -17,6 +17,10 @@ node_modules/
 coverage/
 *.tsbuildinfo
 
+# Next.js 构建产物
+.next/
+next-env.d.ts
+
 # ?? ** ���ֵ� UI �� **����
 #   ** ͨ�� junction �ҽ��� **��** �����ƴ��� **��** ���ƻ������Ư�� **����
 packages/ui

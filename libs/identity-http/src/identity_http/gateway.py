@@ -39,6 +39,7 @@ __all__ = [
     "GATEWAY_SECRET_ENV",
     "GatewayHeaders",
     "sign_gateway_headers",
+    "verify_gateway_signature",
 ]
 
 #: 网关密钥的环境变量名。
@@ -122,3 +123,53 @@ def sign_gateway_headers(
         timestamp=ts,
         signature=signature,
     )
+
+
+def verify_gateway_signature(
+    headers: GatewayHeaders,
+    secret: str,
+    ttl_seconds: int = DEFAULT_SIGNATURE_TTL,
+) -> bool:
+    """验网关签名 —— ** 「这头是不是网关发的」**。
+
+    ⚠️ ** ⚠️ ⚠️ 三道检查 **——
+    ```
+    ① 密钥对不对    —— hmac.compare_digest，**不做**时序攻击
+    ② 过期了没      —— 超过 TTL 一律拒绝
+    ③ 格式对不对    —— 时间戳必须是整数
+    ```
+
+    ⚠️ ** payload 的格式必须跟组装仓**一模一样 **——
+    ** ** **`{user_id}:{roles}:{ts}`** **，
+    ** ** ** 差一个字符就验不过 **。
+
+    Args:
+        headers: 网关头
+        secret: 网关密钥
+        ttl_seconds: 签名有效期（秒）
+
+    Returns:
+        有效返回 `True`
+    """
+    if not secret:
+        #  ** ⚠️ 没配密钥 **⇒ ** ** ** 谁都签不了 **⇒ ** ** ** 全部拒绝 **。
+        return False
+
+    try:
+        ts = int(headers.timestamp)
+    except (TypeError, ValueError):
+        return False
+
+    #  ** ⚠️ 过期 **——
+    #   ** ** ** ** 差太多也要拒绝 **（** 防止时钟偏移被利用 **）。
+    if abs(int(time.time()) - ts) > ttl_seconds:
+        return False
+
+    payload = f"{headers.user_id}:{headers.roles}:{headers.timestamp}"
+    expected = hmac.new(
+        secret.encode("utf8"),
+        payload.encode("utf8"),
+        sha256,
+    ).hexdigest()
+
+    return hmac.compare_digest(expected, headers.signature or "")

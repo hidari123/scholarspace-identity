@@ -155,6 +155,7 @@ def build_identity_context() -> IdentityContext:
         tokens=build_verification_tokens(),
         email=build_email_sender_cached(),
         events=build_security_events(),
+        consents=build_consent_repository(),
     )
 
 

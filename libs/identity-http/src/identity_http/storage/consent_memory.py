@@ -81,3 +81,15 @@ class InMemoryConsentRepository:
             return False
         self._grants[key] = replace(grant, revoked_at=datetime.now(UTC))
         return True
+
+    async def list_all_grants(self) -> tuple[ConsentGrant, ...]:
+        """列出**全部**同意记录。
+
+        ⚠️ ** 包括**已撤回的** ——
+        ** ** * ** ** 「查同意记录」**要能查到**历史**，
+        ** ** * * ** ** 撤回**只是打个时间戳 **。
+
+        Returns:
+            全部同意记录
+        """
+        return tuple(self._grants.values())

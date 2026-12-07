@@ -1,0 +1,26 @@
+/**
+ * 全局样式。
+ *
+ * ⚠️ **必须 import 源码版样式表** ——
+ *   import `@scholarspace/ui/styles.css`（dist 产物）
+ *   不会生成 app 目录里的 Tailwind 类。
+ *
+ * ⚠️ **`@source` 相对于本文件所在目录** —— 不是项目根。
+ */
+
+/* ⚠️ **Tailwind** —— ⚠️ **Next.js 走 PostCSS 插件** */
+@import "tailwindcss";
+
+/* ⚠️ **UI 包的样式** —— ⚠️ **必须用 exports 别名，不能写 src 路径** */
+@import "@scholarspace/ui/styles.css";
+
+/* ⚠️ **扫描范围** —— ⚠️ **相对于本文件** */
+@source "../src";
+@source "../app";
+
+/**
+ * 管理面板的页面底色。
+ */
+body {
+  min-height: 100dvh;
+}

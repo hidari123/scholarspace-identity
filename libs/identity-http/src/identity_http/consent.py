@@ -117,6 +117,18 @@ class ConsentRepository(Protocol):
         """
         ...
 
+    async def list_all_grants(self) -> tuple[ConsentGrant, ...]:
+        """列出**全部**同意记录。
+
+        ⚠️ ** 为什么单独加这个 **——
+        ** ** ** ** ** 「查同意记录」**是管理面板的功能 **，
+        ** ** * ** ** 它要**跨用户**看 **。
+
+        Returns:
+            全部同意记录
+        """
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class ConsentResult:

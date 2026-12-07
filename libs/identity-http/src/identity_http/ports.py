@@ -86,6 +86,18 @@ class UserRepository(Protocol):
         """用户总数 —— 管理后台用。"""
         ...
 
+    async def list_all(self) -> tuple[User, ...]:
+        """列出**全部**用户。
+
+        ⚠️ ** 为什么单独加这个 **——
+        ** ** ** ** ** 「管账号」**是管理面板的功能 **，
+        ** ** * ** ** 它要**跨用户**看 **。
+
+        Returns:
+            全部用户
+        """
+        ...
+
 
 @runtime_checkable
 class CredentialRepository(Protocol):

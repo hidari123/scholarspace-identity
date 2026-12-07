@@ -17,7 +17,7 @@ import hmac
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -32,6 +32,7 @@ from identity_core.verification import (
 from identity_providers import BcryptHasher
 
 from identity_http.account_status import build_account_status_checker
+from identity_http.consent import ConsentRepository
 from identity_http.flows import build_credential, run_signup_flow
 from identity_http.identity_ports import (
     EmailSender,
@@ -40,6 +41,7 @@ from identity_http.identity_ports import (
     VerificationTokenRepository,
 )
 from identity_http.ports import CredentialRepository, UserRepository
+from identity_http.storage.consent_memory import InMemoryConsentRepository
 
 __all__ = [
     "AuthenticationError",
@@ -125,6 +127,8 @@ class IdentityContext:
     email: EmailSender
     #: 安全事件仓储。
     events: SecurityEventRepository
+    #: 同意记录仓储 —— ** 「查同意记录」**要它 **。
+    consents: ConsentRepository = field(default_factory=InMemoryConsentRepository)
 
 
 @dataclass(frozen=True, slots=True)
