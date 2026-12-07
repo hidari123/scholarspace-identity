@@ -128,4 +128,13 @@ export const enUS = {
   'identity.error.oauthFailed': 'Third-party authorization failed. Please try again.',
   'identity.error.oauthNotConfigured':
     'This sign-in method is not configured yet — use email for now',
+  'identity.title.consent': 'Authorization request',
+  'identity.subtitle.consent': 'An app wants to access your identity',
+  'identity.action.consentAllow': 'Allow',
+  'identity.action.consentDeny': 'Deny',
+  'identity.consent.scopesTitle': 'It will get',
+  'identity.consent.scope.profile': 'Your basic profile (display name, avatar)',
+  'identity.consent.scope.email': 'Your email address',
+  'identity.consent.scope.roles': 'Your role permissions',
+  'identity.error.consentFailed': 'Authorization failed, please try again',
 } as const;

@@ -20,6 +20,11 @@ from typing import Protocol, runtime_checkable
 
 from identity_core.cross_site import AuthorizationCode, ClientRegistration
 
+from identity_http.consent import ConsentRepository
+from identity_http.storage.consent_memory import (
+    InMemoryConsentRepository,
+)
+
 __all__ = [
     "AuthorizationCodeRepository",
     "ClientRegistry",
@@ -91,18 +96,26 @@ class CrossSiteContext:
     **用 dataclass(frozen=True)** —— 上下文本身不该被改。
     """
 
-    __slots__ = ("authorization_codes", "clients")
+    __slots__ = ("authorization_codes", "clients", "consent")
 
     def __init__(
         self,
         authorization_codes: AuthorizationCodeRepository,
         clients: ClientRegistry,
+        consent: ConsentRepository | None = None,
     ) -> None:
         """记录两个仓储。
 
         Args:
             authorization_codes: 授权码仓储
             clients: 站注册表
+            consent: 同意记录仓储
         """
         self.authorization_codes = authorization_codes
         self.clients = clients
+        #  ** ⚠️ 同意仓储 **——
+        #   ** ** 默认给个空的 **——
+        #   ** ** 免得每个调用方都要传 **。
+        self.consent = (
+            consent if consent is not None else InMemoryConsentRepository()
+        )

@@ -33,9 +33,11 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from identity_core.cross_site import AuthorizationCode, generate_authorization_code
 from pydantic import BaseModel, ConfigDict, Field
 
 from identity_http.composition import build_cross_site_context, build_identity_context
+from identity_http.consent import build_consent_redirect, grant_consent
 from identity_http.cross_site_use_cases import (
     AuthorizeRequest,
     CrossSiteError,
@@ -91,6 +93,28 @@ class AuthorizeResponse(_StrictModel):
     authorization_url: str = Field(description="授权地址")
     requires_login: bool = Field(default=False, description="是否需要先登录")
     state: str = Field(default="", description="防 CSRF 的 state")
+    #: ⚠️ ** 要不要显示同意页 **。
+    requires_consent: bool = Field(default=False, description="是否需要用户点同意")
+    #: ⚠️ ** 同意请求 ID **——** ** 同意页拿它去查「要同意什么」**。
+    consent_request_id: str = Field(default="", description="同意请求 ID")
+
+
+class ConsentInfoResponse(_StrictModel):
+    """「要同意什么」的响应 —— ** 同意页显示用 **。"""
+
+    client_id: str = Field(description="申请授权的 client")
+    client_name: str = Field(default="", description="client 名字")
+    client_description: str = Field(default="", description="client 描述")
+    scopes: list[str] = Field(default_factory=list, description="申请的范围")
+
+
+class ConsentDecisionRequest(BaseModel):
+    """同意 / 拒绝的请求。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=8, max_length=128, description="同意请求 ID")
+    granted: bool = Field(description="用户同不同意")
 
 
 def get_cross_site_context() -> Any:
@@ -217,6 +241,23 @@ async def authorize_endpoint(
     except CrossSiteError as error:
         raise _to_http_error(error) from error
 
+    if result.consent_request_id:
+        #  ⚠️ ⚠️ ⚠️ 要用户点同意 ⚠⚠️ ⚠═
+        #   ** 「用户登录了 identity」**不等于**
+        #   ** 「用户同意让这个站知道我是谁」**。
+        #   ** ⇒ 跳到同意页 **。
+        consent_url = (
+            f"/consent?request_id={result.consent_request_id}"
+            f"&state={query.state}"
+        )
+        return AuthorizeResponse(
+            authorization_url=consent_url,
+            requires_login=False,
+            requires_consent=True,
+            consent_request_id=result.consent_request_id,
+            state=result.state,
+        )
+
     if result.authorization_code:
         #  ** 有登录态 **——** 直接跳回去 **。
         return AuthorizeResponse(
@@ -323,4 +364,124 @@ async def verify_endpoint(
         email=grant.email,
         roles=list(grant.roles),
         expires_in=grant.expires_in,
+    )
+
+
+# ══════════════════════════════════════════════════════════
+# 同意
+# ══════════════════════════════════════════════════════════
+
+
+@router.get("/consent")
+async def consent_request_endpoint(
+    request_id: Annotated[str, Query(description="同意请求 ID")],
+    context: Annotated[Any, Depends(get_cross_site_context)],
+) -> ConsentInfoResponse:
+    """查「要同意什么」—— ** 同意页显示用 **。
+
+    ⚠️ ** ⚠️ 为什么要单独查一次 **——
+    ** ** ** 同意页要显示「哪个站想访问你的什么」**，
+    ** ** ** 这些信息在请求里 **。
+
+    Args:
+        request_id: 同意请求 ID
+        context: 跨站上下文
+
+    Returns:
+        同意信息
+
+    Raises:
+        HTTPException: 请求不存在 / 已过期
+    """
+    consent_request = await context.consent.take_request(request_id)
+    if consent_request is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "consent_request_expired", "message": "同意请求不存在或已用过"},
+        )
+
+    #  ** ⚠️ 取走了要放回去 **——
+    #   ** ** ** 同意页可能刷新 **，
+    #   ** ** ** 刷新后还要能显示 **。
+    await context.consent.put_request(consent_request)
+
+    if consent_request.is_expired():
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail={"code": "consent_request_expired", "message": "同意请求已过期"},
+        )
+
+    return ConsentInfoResponse(
+        client_id=consent_request.client_id,
+        client_name=consent_request.client_name,
+        client_description=consent_request.client_description,
+        scopes=list(consent_request.scopes),
+    )
+
+
+@router.post("/consent")
+async def consent_decision_endpoint(
+    payload: ConsentDecisionRequest,
+    context: Annotated[Any, Depends(get_cross_site_context)],
+) -> AuthorizeResponse:
+    """处理用户的同意 / 拒绝。
+
+    ⚠️ ** ⚠️ 拒绝也跳回去 **——
+    ** ** ** 站侧在等一个结果 **，
+    ** ** ** 直接 400 的话用户只看到「出错了」**。
+
+    Args:
+        payload: 请求体
+        context: 跨站上下文
+
+    Returns:
+        授权结果
+
+    Raises:
+        HTTPException: 请求不存在 / 已过期
+    """
+    try:
+        consent_request = await grant_consent(
+            context.consent,
+            request_id=payload.request_id,
+            granted=payload.granted,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "consent_request_invalid", "message": str(error)},
+        ) from error
+
+    if not payload.granted:
+        #  ** 拒绝 **——** 跳回去带 `error=access_denied` **。
+        return AuthorizeResponse(
+            authorization_url=build_consent_redirect(
+                redirect_uri=consent_request.redirect_uri,
+                state=consent_request.state,
+                error="access_denied",
+            ),
+            requires_login=False,
+            state=consent_request.state,
+        )
+
+    #  ** 同意 **——** 发码 **。
+    code = generate_authorization_code()
+    await context.authorization_codes.put(
+        AuthorizationCode(
+            code=code,
+            client_id=consent_request.client_id,
+            redirect_uri=consent_request.redirect_uri,
+            state=consent_request.state,
+            user_id=consent_request.user_id,
+        ),
+    )
+
+    return AuthorizeResponse(
+        authorization_url=build_consent_redirect(
+            redirect_uri=consent_request.redirect_uri,
+            state=consent_request.state,
+            code=code,
+        ),
+        requires_login=False,
+        state=consent_request.state,
     )

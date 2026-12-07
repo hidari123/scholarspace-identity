@@ -119,4 +119,13 @@ export const jaJP = {
   'identity.error.oauthFailed': '外部認証に失敗しました。もう一度お試しください',
   'identity.error.oauthNotConfigured':
     'このログイン方法はまだ設定されていません。メールでお試しください',
+  'identity.title.consent': '認可リクエスト',
+  'identity.subtitle.consent': 'アプリがあなたの身元情報にアクセスしようとしています',
+  'identity.action.consentAllow': '許可',
+  'identity.action.consentDeny': '拒否',
+  'identity.consent.scopesTitle': '取得される情報',
+  'identity.consent.scope.profile': '基本プロフィール（表示名、アバター）',
+  'identity.consent.scope.email': 'メールアドレス',
+  'identity.consent.scope.roles': 'ロール権限',
+  'identity.error.consentFailed': '認可に失敗しました。もう一度お試しください',
 } as const;

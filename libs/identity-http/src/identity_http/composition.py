@@ -16,6 +16,7 @@ from functools import cache
 
 from identity_providers import TotpService, WebAuthnService
 
+from identity_http.consent import ConsentRepository
 from identity_http.cross_site_ports import CrossSiteContext
 from identity_http.email import build_email_sender
 from identity_http.identity_ports import (
@@ -27,6 +28,7 @@ from identity_http.identity_ports import (
 )
 from identity_http.mfa import MfaContext
 from identity_http.mfa_ports import MfaRepository, WebAuthnChallengeRepository
+from identity_http.storage.consent_memory import InMemoryConsentRepository
 from identity_http.storage.cross_site_memory import (
     InMemoryAuthorizationCodeRepository,
     StaticClientRegistry,
@@ -45,6 +47,7 @@ from identity_http.storage.mfa_memory import (
 from identity_http.use_cases import IdentityContext
 
 __all__ = [
+    "build_consent_repository",
     "build_cross_site_context",
     "build_email_sender",
     "build_identity_context",
@@ -166,6 +169,7 @@ def build_cross_site_context() -> CrossSiteContext:
     return CrossSiteContext(
         authorization_codes=InMemoryAuthorizationCodeRepository(),
         clients=StaticClientRegistry(),
+            consent=build_consent_repository(),
     )
 
 
@@ -241,3 +245,17 @@ def build_mfa_context() -> MfaContext:
         webauthn=build_webauthn_service(),
         totp=build_totp_service(),
     )
+
+
+@cache
+def build_consent_repository() -> ConsentRepository:
+    """组装同意记录仓储。
+
+    ⚠️ ** 默认是内存实现 **——
+    ** ** 生产环境在这里换成真库 **，
+    ** ** ** 并且**同意记录要能查**（** 有法律意义 **）。
+
+    Returns:
+        同意记录仓储
+    """
+    return InMemoryConsentRepository()

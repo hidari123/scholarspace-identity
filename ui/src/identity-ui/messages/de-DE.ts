@@ -120,4 +120,13 @@ export const deDE = {
     'Die Drittanbieter-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.',
   'identity.error.oauthNotConfigured':
     'Diese Anmeldemethode ist noch nicht konfiguriert — bitte E-Mail verwenden',
+  'identity.title.consent': 'Autorisierungsanfrage',
+  'identity.subtitle.consent': 'Eine App möchte auf Ihre Identität zugreifen',
+  'identity.action.consentAllow': 'Zulassen',
+  'identity.action.consentDeny': 'Ablehnen',
+  'identity.consent.scopesTitle': 'Sie erhält',
+  'identity.consent.scope.profile': 'Ihr Basisprofil (Name, Avatar)',
+  'identity.consent.scope.email': 'Ihre E-Mail-Adresse',
+  'identity.consent.scope.roles': 'Ihre Rollenberechtigungen',
+  'identity.error.consentFailed': 'Autorisierung fehlgeschlagen, bitte erneut versuchen',
 } as const;

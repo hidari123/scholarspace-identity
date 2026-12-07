@@ -113,4 +113,13 @@ export const arEG = {
   'identity.error.oauthFailed': 'فشل التفويض من طرف ثالث. يرجى المحاولة مرة أخرى.',
   'identity.error.oauthNotConfigured':
     'طريقة تسجيل الدخول هذه غير مُعدّة بعد — استخدم البريد الإلكتروني',
+  'identity.title.consent': 'طلب التفويض',
+  'identity.subtitle.consent': 'يريد تطبيق الوصول إلى هويتك',
+  'identity.action.consentAllow': 'سماح',
+  'identity.action.consentDeny': 'رفض',
+  'identity.consent.scopesTitle': 'سيحصل على',
+  'identity.consent.scope.profile': 'ملفك الشخصي (الاسم، الصورة)',
+  'identity.consent.scope.email': 'عنوان بريدك الإلكتروني',
+  'identity.consent.scope.roles': 'صلاحيات أدوارك',
+  'identity.error.consentFailed': 'فشل التفويض، يرجى المحاولة مرة أخرى',
 } as const;

@@ -112,4 +112,13 @@ export const ruRU = {
   'identity.error.invalidState': 'Срок действия запроса на вход истёк. Начните заново',
   'identity.error.oauthFailed': 'Авторизация через сторонний сервис не удалась. Попробуйте позже',
   'identity.error.oauthNotConfigured': 'Этот способ входа ещё не настроен — используйте почту',
+  'identity.title.consent': 'Запрос авторизации',
+  'identity.subtitle.consent': 'Приложение хочет получить доступ к вашим данным',
+  'identity.action.consentAllow': 'Разрешить',
+  'identity.action.consentDeny': 'Отклонить',
+  'identity.consent.scopesTitle': 'Оно получит',
+  'identity.consent.scope.profile': 'Ваш профиль (имя, аватар)',
+  'identity.consent.scope.email': 'Ваш адрес эл. почты',
+  'identity.consent.scope.roles': 'Ваши ролевые права',
+  'identity.error.consentFailed': 'Не удалось авторизоваться, попробуйте снова',
 } as const;

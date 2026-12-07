@@ -113,4 +113,13 @@ export const ptBR = {
   'identity.error.oauthFailed': 'A autorização de terceiros falhou. Tente novamente.',
   'identity.error.oauthNotConfigured':
     'Este método de login ainda não foi configurado — use o e-mail',
+  'identity.title.consent': 'Solicitação de autorização',
+  'identity.subtitle.consent': 'Um aplicativo quer acessar sua identidade',
+  'identity.action.consentAllow': 'Permitir',
+  'identity.action.consentDeny': 'Negar',
+  'identity.consent.scopesTitle': 'Ele vai obter',
+  'identity.consent.scope.profile': 'Seu perfil básico (nome, avatar)',
+  'identity.consent.scope.email': 'Seu endereço de e-mail',
+  'identity.consent.scope.roles': 'Suas permissões de função',
+  'identity.error.consentFailed': 'Falha na autorização, tente novamente',
 } as const;

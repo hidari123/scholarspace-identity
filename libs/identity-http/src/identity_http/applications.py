@@ -28,6 +28,14 @@ __all__ = ["DEFAULT_APPLICATIONS", "ApplicationRegistry", "build_applications"]
 #: 5 个站的标准应用定义 —— ** ⚠️ 只有 launch_url 是部署相关的 **。
 DEFAULT_APPLICATIONS: tuple[Application, ...] = (
     Application(
+        app_id="identity",
+        name="统一登录",
+        launch_url="",  #  ** 从环境变量填 **。
+        description="所有站共用的身份中心",
+        icon=ApplicationIcon(kind=ApplicationIcon.EMOJI, value="🔐"),
+        order=0,
+    ),
+    Application(
         app_id="paper",
         name="论文库",
         launch_url="",  #  ** 从环境变量填 **。

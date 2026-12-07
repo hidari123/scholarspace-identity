@@ -14,6 +14,12 @@ from identity_core.access import (
     evaluate_access,
 )
 from identity_core.application import Application, ApplicationIcon
+from identity_core.consent import (
+    DEFAULT_CONSENT_SCOPES,
+    ConsentGrant,
+    ConsentRequest,
+    ConsentScope,
+)
 from identity_core.credentials import (
     COMMON_PASSWORDS,
     MAX_PASSWORD_LENGTH,
@@ -91,6 +97,7 @@ __version__ = "0.1.0"
 __all__ = [
     "AUTHORIZATION_CODE_TTL",
     "COMMON_PASSWORDS",
+    "DEFAULT_CONSENT_SCOPES",
     "MAX_PASSWORD_LENGTH",
     "MIN_PASSWORD_LENGTH",
     "SESSION_TTL_SECONDS",
@@ -99,6 +106,9 @@ __all__ = [
     "ApplicationIcon",
     "AuthorizationCode",
     "ClientRegistration",
+    "ConsentGrant",
+    "ConsentRequest",
+    "ConsentScope",
     "Credential",
     "CredentialType",
     "EmailAddress",

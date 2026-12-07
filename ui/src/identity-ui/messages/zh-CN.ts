@@ -128,4 +128,13 @@ export const zhCN = {
   'identity.error.invalidState': '登录状态已失效，请重新发起',
   'identity.error.oauthFailed': '第三方授权失败，请重试',
   'identity.error.oauthNotConfigured': '这个登录方式还没配置，请先用邮箱登录',
+  'identity.title.consent': '授权请求',
+  'identity.subtitle.consent': '有一个应用想访问你的身份信息',
+  'identity.action.consentAllow': '同意',
+  'identity.action.consentDeny': '拒绝',
+  'identity.consent.scopesTitle': '它将获得',
+  'identity.consent.scope.profile': '你的基本资料（昵称、头像）',
+  'identity.consent.scope.email': '你的邮箱地址',
+  'identity.consent.scope.roles': '你的角色权限',
+  'identity.error.consentFailed': '授权失败，请重试',
 } as const;

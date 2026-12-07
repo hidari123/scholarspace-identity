@@ -19,6 +19,8 @@ import os
 
 from identity_core.cross_site import AuthorizationCode, ClientRegistration
 
+from identity_http.applications import DEFAULT_APPLICATIONS, build_applications
+
 __all__ = [
     "InMemoryAuthorizationCodeRepository",
     "StaticClientRegistry",
@@ -26,6 +28,39 @@ __all__ = [
 
 #: 一条 client 配置的字段数 —— ** client_id:secret:redirect1,redirect2 **。
 _CLIENT_ENTRY_PARTS = 3
+
+
+def _resolve_display_name(client_id: str) -> str:
+    """查一个 client 的显示名。
+
+    ⚠️ ** 为什么显示名不写进环境变量 **——
+    ** ** ** 环境变量里再塞一个字段 **，
+    ** ** ** 格式就变成 `id:secret:redirects:name` **，
+    ** ** ** ** 解析的分支就多一个 **。
+
+    ** ⇒ ** 显示名**本来就在应用注册表里 **——
+    ** ** ** 「论文库」**「演示文稿」**这些 **。
+
+    ⚠️ ** ⚠️ 为什么要查「模板」而不是只查运行时注册表 **——
+    ** ** ** 运行时注册表**只收**配了 `launch_url` 的应用**，
+    ** ** ** ** 没配的**查不到 **，
+    ** ** ** ** ** 显示名就会退回成 client id **。
+
+    Args:
+        client_id: client id
+
+    Returns:
+        显示名；查不到就退回 client id
+    """
+    application = build_applications().get(client_id)
+    if application is not None:
+        return application.name
+
+    for template in DEFAULT_APPLICATIONS:
+        if template.app_id == client_id:
+            return template.name
+
+    return client_id
 
 
 class InMemoryAuthorizationCodeRepository:
@@ -133,11 +168,14 @@ class StaticClientRegistry:
             if not client_id or not secret or not redirect_uris:
                 continue
 
+            #  ** ⚠️ 显示名从应用注册表里查 **——
+            #   ** ** 同意页要显示「论文库想访问你的身份」**，
+            #   ** ** ** 而不是「paper 想访问你的身份」**。
             clients[client_id] = ClientRegistration(
                 client_id=client_id,
                 client_secret=secret,
                 redirect_uris=redirect_uris,
-                display_name=client_id,
+                display_name=_resolve_display_name(client_id),
             )
 
         return clients

@@ -109,4 +109,13 @@ export const zhHK = {
   'identity.error.invalidState': '登入狀態已失效，請重新發起',
   'identity.error.oauthFailed': '第三方授權失敗，請重試',
   'identity.error.oauthNotConfigured': '這個登入方式還沒設定，請先用電郵登入',
+  'identity.title.consent': '授權請求',
+  'identity.subtitle.consent': '有一個應用想存取你的身分資訊',
+  'identity.action.consentAllow': '同意',
+  'identity.action.consentDeny': '拒絕',
+  'identity.consent.scopesTitle': '它將獲得',
+  'identity.consent.scope.profile': '你的基本資料（暱稱、頭像）',
+  'identity.consent.scope.email': '你的電子郵件地址',
+  'identity.consent.scope.roles': '你的角色權限',
+  'identity.error.consentFailed': '授權失敗，請重試',
 } as const;

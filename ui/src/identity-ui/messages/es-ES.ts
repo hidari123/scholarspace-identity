@@ -114,4 +114,13 @@ export const esES = {
   'identity.error.oauthFailed': 'La autorización de terceros falló. Inténtalo de nuevo.',
   'identity.error.oauthNotConfigured':
     'Este método de acceso aún no está configurado: usa el correo electrónico',
+  'identity.title.consent': 'Solicitud de autorización',
+  'identity.subtitle.consent': 'Una aplicación quiere acceder a tu identidad',
+  'identity.action.consentAllow': 'Permitir',
+  'identity.action.consentDeny': 'Denegar',
+  'identity.consent.scopesTitle': 'Obtendrá',
+  'identity.consent.scope.profile': 'Tu perfil básico (nombre, avatar)',
+  'identity.consent.scope.email': 'Tu dirección de correo',
+  'identity.consent.scope.roles': 'Tus permisos de rol',
+  'identity.error.consentFailed': 'Error de autorización, inténtalo de nuevo',
 } as const;

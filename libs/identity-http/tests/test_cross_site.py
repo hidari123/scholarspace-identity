@@ -23,12 +23,15 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from identity_core.cross_site import AuthorizationCode, ClientRegistration
+from identity_core.entities import User
 
 from identity_http.app import create_app
-from identity_http.composition import build_identity_context
+from identity_http.composition import build_cross_site_context, build_identity_context
 from identity_http.cross_site_ports import CrossSiteContext
 from identity_http.cross_site_use_cases import (
     AuthorizeRequest,
@@ -41,6 +44,7 @@ from identity_http.storage.cross_site_memory import (
     InMemoryAuthorizationCodeRepository,
     StaticClientRegistry,
 )
+from identity_http.use_cases import create_session
 
 #: 测试用的 client id。
 #: 测试用的用户 id —— ** ⚠️ 必须是真 UUID **（** identity 仓的 `User.user_id` 是 `UUID` **）。
@@ -394,3 +398,97 @@ class TestCrossSiteEndpoints:
         body = response.json()
         assert "code" in body
         assert "message" in body
+
+
+class TestAuthorizeFindsSession:
+    """authorize 要认得出 identity 自己的会话。
+
+    ======================================================================
+    为什么要有这个测试
+    ======================================================================
+
+    ** 「验证通过」**和**「授权时认得出」**是两个动作 **——
+    ** ** ** 它们必须用**同一个会话仓储** **。
+
+    ** ⇒ 这条链路之前是断的 **⇒ ** ** 加个测试钉住它 **。
+    """
+
+    @pytest.fixture
+    def registered_client(self) -> TestClient:
+        """建一个**注册了 client** 的测试客户端。
+
+        ⚠️ ** app 从环境变量读 client 注册表 **——
+        ** ** ** 所以要**先设好再 `create_app()`** **。
+
+        Returns:
+            测试客户端
+        """
+        os.environ["SCHOLARSPACE_AUTH_CLIENTS"] = (
+            f"{CLIENT_ID}:{CLIENT_SECRET}:{REDIRECT_URI}"
+        )
+        build_cross_site_context.cache_clear()
+        return TestClient(create_app())
+
+    async def test_session_from_sign_in_is_recognized(
+        self,
+        registered_client: TestClient,
+        identity_context: object,
+    ) -> None:
+        """⚠️ ** ⚠️ 登录建的会话 **authorize 必须查得到 **。
+
+        ⚠️ ** 而且 **必须弹同意页 **——
+        ** ** ** 「登录了」**不等于**「同意让这个站知道我是谁」** **。
+
+        Args:
+            registered_client: 注册了 client 的测试客户端
+            identity_context: 身份上下文
+        """
+        user = User.create()
+        _session, plain = await create_session(identity_context.sessions, user, remember=True)
+
+        response = registered_client.get(            "/api/v1/auth/session/authorize",
+            params={
+                "client_id": CLIENT_ID,
+                "redirect_uri": REDIRECT_URI,
+                "state": "test-state",
+            },
+            headers={"Cookie": f"scholarspace_session={plain}"},
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["requires_login"] is False, "会话没被认出来"
+        assert data["requires_consent"] is True, "同意页没触发"
+        assert data["consent_request_id"] != ""
+
+    async def test_second_authorize_still_needs_consent(
+        self,
+        registered_client: TestClient,
+        identity_context: object,
+    ) -> None:
+        """⚠️ ** 没同意过 **⇒ ** ** 每次都要问 **。
+
+        ⚠️ ** 同意之前 **authorize**永远拿不到码 **——
+        ** ** ** 这是「用户说了算」的意思 **。
+
+        Args:
+            registered_client: 注册了 client 的测试客户端
+            identity_context: 身份上下文
+        """
+        user = User.create()
+        _session, plain = await create_session(identity_context.sessions, user, remember=True)
+
+        for _ in range(2):
+            response = registered_client.get(
+                "/api/v1/auth/session/authorize",
+                params={
+                    "client_id": CLIENT_ID,
+                    "redirect_uri": REDIRECT_URI,
+                    "state": "test-state",
+                },
+                headers={"Cookie": f"scholarspace_session={plain}"},
+            )
+            assert response.status_code == 200
+            data = response.json()
+            assert data["requires_consent"] is True
+            assert data["authorization_url"].startswith("/consent?request_id=")

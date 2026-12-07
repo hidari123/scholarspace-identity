@@ -112,4 +112,13 @@ export const koKR = {
   'identity.error.oauthFailed': '외부 인증에 실패했습니다. 다시 시도해 주세요',
   'identity.error.oauthNotConfigured':
     '이 로그인 방식은 아직 설정되지 않았습니다. 이메일로 로그인해 주세요',
+  'identity.title.consent': '승인 요청',
+  'identity.subtitle.consent': '앱이 귀하의 신원 정보에 접근하려고 합니다',
+  'identity.action.consentAllow': '허용',
+  'identity.action.consentDeny': '거부',
+  'identity.consent.scopesTitle': '얻게 되는 정보',
+  'identity.consent.scope.profile': '기본 프로필 (표시 이름, 아바타)',
+  'identity.consent.scope.email': '이메일 주소',
+  'identity.consent.scope.roles': '역할 권한',
+  'identity.error.consentFailed': '승인에 실패했습니다. 다시 시도해 주세요',
 } as const;

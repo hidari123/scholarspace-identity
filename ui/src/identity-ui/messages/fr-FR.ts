@@ -115,4 +115,13 @@ export const frFR = {
   'identity.error.oauthFailed': "L'autorisation tierce a échoué. Veuillez réessayer.",
   'identity.error.oauthNotConfigured':
     "Cette méthode de connexion n'est pas encore configurée — utilisez l'email",
+  'identity.title.consent': "Demande d'autorisation",
+  'identity.subtitle.consent': 'Une application veut accéder à votre identité',
+  'identity.action.consentAllow': 'Autoriser',
+  'identity.action.consentDeny': 'Refuser',
+  'identity.consent.scopesTitle': 'Elle obtiendra',
+  'identity.consent.scope.profile': 'Votre profil (nom, avatar)',
+  'identity.consent.scope.email': 'Votre adresse e-mail',
+  'identity.consent.scope.roles': 'Vos permissions de rôle',
+  'identity.error.consentFailed': "Échec de l'autorisation, veuillez réessayer",
 } as const;

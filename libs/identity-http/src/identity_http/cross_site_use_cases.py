@@ -51,6 +51,11 @@ from identity_core.cross_site import (
 )
 from identity_core.sessions import Session
 
+from identity_http.consent import (
+    ConsentRequestInput,
+    build_consent_request,
+    check_consent,
+)
 from identity_http.cross_site_ports import CrossSiteContext
 from identity_http.identity_ports import IdentitySessionRepository, UserRepository
 
@@ -178,6 +183,14 @@ class AuthorizeResult:
     #: 站自己的 state —— ** 原样带回 **。
     state: str = ""
 
+    #: ⚠️ ** 要用户点同意时的请求 ID **——
+    #: ** 空串 = 不用问 **。
+    consent_request_id: str = ""
+
+    #: ⚠️ ** 要不要显示同意页 **——
+    #: ** 字符串形式 **（** 跟 `mfa_required` 一个套路 **）。
+    consent_required: str = ""
+
 
 def _build_redirect(redirect_uri: str, code: str, state: str) -> str:
     """拼回调地址。
@@ -260,6 +273,35 @@ async def authorize_cross_site(
             authorization_code="",
             redirect_url="",
             state=request.state,
+        )
+
+    #  ⚠️ ⚠️ ⚠️ 同意检查 ⚠⚠️ ⚠═
+    #   ** 「用户登录了 identity」**不等于**
+    #   ** 「用户同意让这个站知道我是谁」**。
+    #   ** ⇒ 第一次授权某个站 **⇒ ** **要问用户 **。
+    consent = await check_consent(
+        context.consent,
+        client_id=request.client_id,
+        user_id=str(session.user_id),
+    )
+    if consent.needs_consent:
+        #  ** 记一条「待同意」的请求 **。
+        consent_request = build_consent_request(
+            ConsentRequestInput(
+                client_id=request.client_id,
+                user_id=str(session.user_id),
+                redirect_uri=request.redirect_uri,
+                state=request.state,
+                client_name=client.display_name,
+            ),
+        )
+        await context.consent.put_request(consent_request)
+        return AuthorizeResult(
+            authorization_code="",
+            redirect_url="",
+            state=request.state,
+            consent_request_id=consent_request.request_id,
+            consent_required="true",
         )
 
     code = generate_authorization_code()
