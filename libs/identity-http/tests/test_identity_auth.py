@@ -220,7 +220,7 @@ class TestIdentityAuth:
         """⚠️ ** 无效 token 要拒 **。"""
         response = client.get("/api/v1/auth/email-verify?token=garbage")
         assert response.status_code == 400
-        assert response.json()["code"] == "identity.invalid_verification_token"
+        assert response.json()["code"] == "invalid_verification_token"
 
     def test_sign_in_blocked_until_verified(
         self,
@@ -242,7 +242,7 @@ class TestIdentityAuth:
         )
 
         assert response.status_code == 403
-        assert response.json()["code"] == "identity.email_not_verified"
+        assert response.json()["code"] == "email_not_verified"
 
     def test_sign_in_after_verification(
         self,
@@ -293,7 +293,7 @@ class TestIdentityAuth:
         )
 
         assert response.status_code == 429
-        assert response.json()["code"] == "identity.rate_limited"
+        assert response.json()["code"] == "rate_limited"
         assert response.headers.get("retry-after")
 
     def test_wrong_password_gives_invalid_credentials(self, client: TestClient) -> None:
@@ -310,7 +310,7 @@ class TestIdentityAuth:
         )
 
         assert response.status_code == 401
-        assert response.json()["code"] == "identity.invalid_credentials"
+        assert response.json()["code"] == "invalid_credentials"
 
     def test_unknown_account_gives_same_code(self, client: TestClient) -> None:
         """⚠️ **账号不存在和密码错，错误码一样**。"""
@@ -324,7 +324,7 @@ class TestIdentityAuth:
         )
 
         assert response.status_code == 401
-        assert response.json()["code"] == "identity.invalid_credentials"
+        assert response.json()["code"] == "invalid_credentials"
 
     # ══════════════════════════════════════════════════════
     # ⚠️ 会话

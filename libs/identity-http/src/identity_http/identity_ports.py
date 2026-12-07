@@ -20,13 +20,25 @@ from identity_core.security import SecurityEvent
 from identity_core.sessions import OAuthState, Session
 from identity_core.verification import VerificationToken
 
+from identity_http.ports import (
+    UserRepository as _UserRepository,
+)
+
 __all__ = [
     "EmailSender",
     "IdentitySessionRepository",
     "OAuthStateRepository",
     "SecurityEventRepository",
+    "SessionRepository",
+    "UserRepository",
     "VerificationTokenRepository",
 ]
+
+#: 用户仓储 —— ** 从站侧的 `ports` 转出 **。
+#:
+#: ⚠️ ** 跨站用例要的是「用户仓储」**，
+#: ** ** 而站侧的 `ports.py` 里正好有 **。
+UserRepository = _UserRepository
 
 
 @runtime_checkable
@@ -199,3 +211,10 @@ class EmailSender(Protocol):
             成功返回 `True`
         """
         ...
+
+
+#: 会话仓储 —— ** identity 自己的会话 **。
+#:
+#: ⚠️ ** 跟站侧的 `SessionRecord` 不是一回事 **——
+#: ** 跨站换票用的是这个 **（** 返回 `Session` **）。
+SessionRepository = IdentitySessionRepository

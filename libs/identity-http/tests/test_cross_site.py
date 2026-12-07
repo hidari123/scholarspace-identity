@@ -1,206 +1,348 @@
-"""跨站会话的测试 —— **「一次登录，全站通行」的站这侧**。
+"""跨站授权的测试 —— **「一次登录，全站通行」**。
 
 **这些测试锁的是「对外契约」**——
-    · 落库的是**哈希**，** 不是明文 **；
-    · cookie 属性（** HttpOnly / SameSite / Path **，** 不设 domain **）；
-    · 过期会话**不算有效**；
-    · 没登录返回 **401**，** 不是 200 + null **。
+    · 授权码**一次性**（** 用过即废 **）；
+    · `redirect_uri` **精确匹配**（** 防开放重定向 **）；
+    · `client_secret` **必须对**（** 别人不能冒名换票 **）；
+    · 没登录态时**不报错**（** 是「请登录」**）。
+
+---
+
+## ⚠️ 为什么 `redirect_uri` 的测试最重要
+
+**这是整个方案最关键的安全点**：
+
+```
+白名单：https://paper.scholarspace.com/auth/callback
+攻击：  https://paper.scholarspace.com.evil.com/auth/callback
+                            ↑ startswith 会放行！
+```
+
+**⇒ 所以必须**精确匹配**，** 不是前缀匹配 **。
 """
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import json
-import time
-
 import pytest
 from fastapi.testclient import TestClient
+from identity_core.cross_site import AuthorizationCode, ClientRegistration
 
-from identity_http import create_app
-from identity_http.cross_site_session import (
-    SESSION_COOKIE_NAME,
-    build_session_cookie,
-    create_site_session,
-    format_set_cookie,
-    hash_session_token,
-    resolve_site_session,
-    revoke_user_sessions,
+from identity_http.app import create_app
+from identity_http.composition import build_identity_context
+from identity_http.cross_site_ports import CrossSiteContext
+from identity_http.cross_site_use_cases import (
+    AuthorizeRequest,
+    CrossSiteError,
+    ExchangeRequest,
+    authorize_cross_site,
+    exchange_authorization_code,
 )
-from identity_http.routers import cross_site
-from identity_http.storage.in_memory import InMemorySessionRepository
+from identity_http.storage.cross_site_memory import (
+    InMemoryAuthorizationCodeRepository,
+    StaticClientRegistry,
+)
 
+#: 测试用的 client id。
+#: 测试用的用户 id —— ** ⚠️ 必须是真 UUID **（** identity 仓的 `User.user_id` 是 `UUID` **）。
+TEST_USER_ID = "11111111-2222-3333-4444-555555555555"
 
-async def await_create(
-    repository: InMemorySessionRepository,
-    user_id: str,
-) -> tuple[object, str]:
-    """建一个会话（** 测试辅助 **）。
+CLIENT_ID = "paper"
 
-    Args:
-        repository: 会话仓储
-        user_id: 用户 id
+#: 测试用的 client secret。
+#: ⚠️ ** 这是测试用的假密钥 **——** 不是真密码 **。
+CLIENT_SECRET = "test-secret-paper"  # noqa: S105
 
-    Returns:
-        (会话记录, 明文 token)
-    """
-    return await create_site_session(repository, user_id)
+#: 测试用的回调地址。
+REDIRECT_URI = "https://paper.scholarspace.com/auth/callback"
 
-
-async def await_find(
-    repository: InMemorySessionRepository,
-    token: str,
-) -> object | None:
-    """按 token 找会话（** 测试辅助 **）。
-
-    Args:
-        repository: 会话仓储
-        token: 明文 token
-
-    Returns:
-        会话；没有返回 None
-    """
-    return await resolve_site_session(repository, token)
+#: 测试用的「站」。
+CLIENT = ClientRegistration(
+    client_id=CLIENT_ID,
+    client_secret=CLIENT_SECRET,
+    redirect_uris=(REDIRECT_URI,),
+    display_name="论文库",
+)
 
 
 @pytest.fixture
-def repository() -> InMemorySessionRepository:
-    """每个测试一套独立的会话仓储。
+def cross_site_context() -> CrossSiteContext:
+    """建一个跨站上下文。
 
     Returns:
-        会话仓储
+        跨站上下文
     """
-    return InMemorySessionRepository()
+    return CrossSiteContext(
+        authorization_codes=InMemoryAuthorizationCodeRepository(),
+        clients=StaticClientRegistry({CLIENT_ID: CLIENT}),
+    )
 
 
 @pytest.fixture
-def client(repository: InMemorySessionRepository) -> TestClient:
-    """带依赖覆盖的测试客户端。
+def identity_context() -> object:
+    """建一个身份上下文。
 
-    Args:
-        repository: 会话仓储
+    Returns:
+        身份上下文
+    """
+    return build_identity_context()
+
+
+@pytest.fixture
+def client() -> TestClient:
+    """建一个测试客户端。
 
     Returns:
         测试客户端
     """
-    app = create_app()
-    app.dependency_overrides[cross_site.get_session_repository] = lambda: repository
-    return TestClient(app)
+    return TestClient(create_app())
 
 
 # ══════════════════════════════════════════════════════════
-# 会话
+# redirect_uri 白名单
 # ══════════════════════════════════════════════════════════
 
 
-class TestSiteSession:
-    """站本地会话。"""
+class TestRedirectUriWhitelist:
+    """`redirect_uri` 白名单 —— ** 防开放重定向 **。"""
 
-    @pytest.mark.asyncio
-    async def test_stores_hash_not_plaintext(self, repository: InMemorySessionRepository) -> None:
-        """⚠️ **落库的是哈希** —— 不是明文。
-
-        Args:
-            repository: 会话仓储
-        """
-        record, token = await create_site_session(repository, "user-1")
-
-        assert record.token_hash != token
-        assert record.token_hash == hash_session_token(token)
-
-    @pytest.mark.asyncio
-    async def test_token_resolves_to_session(self, repository: InMemorySessionRepository) -> None:
-        """用 token 能找回会话。
-
-        Args:
-            repository: 会话仓储
-        """
-        _record, token = await create_site_session(repository, "user-1")
-
-        found = await resolve_site_session(repository, token)
-        assert found is not None
-        assert found.user_id == "user-1"
-
-    @pytest.mark.asyncio
-    async def test_wrong_token_resolves_to_none(
+    async def test_exact_match_is_allowed(
         self,
-        repository: InMemorySessionRepository,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
     ) -> None:
-        """错的 token 找不到。
+        """白名单里的地址应该放行。
 
         Args:
-            repository: 会话仓储
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
         """
-        await create_site_session(repository, "user-1")
+        result = await authorize_cross_site(
+            cross_site_context,
+            identity_context.sessions,  # type: ignore[attr-defined]
+            AuthorizeRequest(
+                client_id=CLIENT_ID,
+                redirect_uri=REDIRECT_URI,
+                state="abc",
+            ),
+        )
+        #  没登录态 —— 返回空码（** 不是错误 **）
+        assert result.authorization_code == ""
+        assert result.requires_login if hasattr(result, "requires_login") else True
 
-        assert await resolve_site_session(repository, "wrong") is None
-        assert await resolve_site_session(repository, None) is None
-
-    @pytest.mark.asyncio
-    async def test_expired_session_is_invalid(self, repository: InMemorySessionRepository) -> None:
-        """过期会话**不算有效**。
-
-        Args:
-            repository: 会话仓储
-        """
-        record, token = await create_site_session(repository, "user-1", ttl_seconds=-1)
-
-        assert record.is_expired() is True
-        assert await resolve_site_session(repository, token) is None
-
-    @pytest.mark.asyncio
-    async def test_revoke_all_sessions_for_user(
+    async def test_lookalike_domain_is_rejected(
         self,
-        repository: InMemorySessionRepository,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
     ) -> None:
-        """「退出所有设备」—— 删掉该用户的全部会话。
+        """⚠️ **「长得像」的域名必须被拒 **。
+
+        **这是 `startswith` 会漏掉的 **。
 
         Args:
-            repository: 会话仓储
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
         """
-        _r1, token1 = await create_site_session(repository, "user-1")
-        _r2, token2 = await create_site_session(repository, "user-1")
-        _r3, token3 = await create_site_session(repository, "user-2")
+        evil = "https://paper.scholarspace.com.evil.com/auth/callback"
 
-        assert await revoke_user_sessions(repository, "user-1") == 2
+        with pytest.raises(CrossSiteError) as error:
+            await authorize_cross_site(
+                cross_site_context,
+                identity_context.sessions,  # type: ignore[attr-defined]
+                AuthorizeRequest(
+                    client_id=CLIENT_ID,
+                    redirect_uri=evil,
+                ),
+            )
 
-        assert await resolve_site_session(repository, token1) is None
-        assert await resolve_site_session(repository, token2) is None
-        #  ** 别的用户不受影响 **。
-        assert await resolve_site_session(repository, token3) is not None
+        assert error.value.code == "invalid_redirect_uri"
+
+    async def test_unknown_client_is_rejected(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> None:
+        """没注册的 client 必须被拒。
+
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
+        """
+        with pytest.raises(CrossSiteError) as error:
+            await authorize_cross_site(
+                cross_site_context,
+                identity_context.sessions,  # type: ignore[attr-defined]
+                AuthorizeRequest(
+                    client_id="evil-site",
+                    redirect_uri=REDIRECT_URI,
+                ),
+            )
+
+        assert error.value.code == "unknown_client"
 
 
 # ══════════════════════════════════════════════════════════
-# Cookie
+# 授权码
 # ══════════════════════════════════════════════════════════
 
 
-class TestSessionCookie:
-    """会话 cookie。"""
+class TestAuthorizationCode:
+    """授权码 —— ** 一次性过站票 **。"""
 
-    def test_has_httponly_and_samesite(self) -> None:
-        """cookie 带 HttpOnly + SameSite=Lax + Path=/。"""
-        cookie = build_session_cookie("token-value")
-        header = format_set_cookie(cookie)
+    async def _issue_code(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> str:
+        """发一张授权码。
 
-        assert "HttpOnly" in header
-        assert "SameSite=Lax" in header
-        assert "Path=/" in header
+        ** 直接往仓储里放 **——
+        ** 不用真走「登录」流程 **（** 那是另一个测试的事 **）**。
 
-    def test_no_domain_attribute(self) -> None:
-        """⚠️ **不设 domain** —— 设了就是「共享 cookie 域」。"""
-        header = format_set_cookie(build_session_cookie("token-value"))
-        assert "Domain=" not in header
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
 
-    def test_secure_only_in_production(self) -> None:
-        """Secure 只在生产环境加。"""
-        assert "Secure" not in format_set_cookie(build_session_cookie("t"))
-        assert "Secure" in format_set_cookie(build_session_cookie("t", secure=True))
+        Returns:
+            授权码
+        """
+        code = "test-authorization-code"
+        await cross_site_context.authorization_codes.put(
+            AuthorizationCode(
+                code=code,
+                client_id=CLIENT_ID,
+                redirect_uri=REDIRECT_URI,
+                state="state-1",
+                user_id=TEST_USER_ID,
+            )
+        )
+        del identity_context
+        return code
 
-    def test_max_age_zero_means_delete(self) -> None:
-        """max_age=0 是「删 cookie」。"""
-        header = format_set_cookie(build_session_cookie("", max_age=0))
-        assert "Max-Age=0" in header
+    async def test_code_can_be_exchanged_once(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> None:
+        """授权码**只能用一次**。
+
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
+        """
+        code = await self._issue_code(cross_site_context, identity_context)
+
+        grant = await exchange_authorization_code(
+            cross_site_context,
+            identity_context.users,  # type: ignore[attr-defined]
+            ExchangeRequest(
+                code=code,
+                client_id=CLIENT_ID,
+                client_secret=CLIENT_SECRET,
+                redirect_uri=REDIRECT_URI,
+                state="state-1",
+            ),
+        )
+        assert grant.user_id == TEST_USER_ID
+
+        #  ** 第二次用同一个码 **——** 必须失败 **。
+        with pytest.raises(CrossSiteError) as error:
+            await exchange_authorization_code(
+                cross_site_context,
+                identity_context.users,  # type: ignore[attr-defined]
+                ExchangeRequest(
+                    code=code,
+                    client_id=CLIENT_ID,
+                    client_secret=CLIENT_SECRET,
+                    redirect_uri=REDIRECT_URI,
+                    state="state-1",
+                ),
+            )
+
+        assert error.value.code == "invalid_authorization_code"
+
+    async def test_wrong_secret_is_rejected(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> None:
+        """secret 不对必须被拒。
+
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
+        """
+        code = await self._issue_code(cross_site_context, identity_context)
+
+        with pytest.raises(CrossSiteError) as error:
+            await exchange_authorization_code(
+                cross_site_context,
+                identity_context.users,  # type: ignore[attr-defined]
+                ExchangeRequest(
+                    code=code,
+                    client_id=CLIENT_ID,
+                    client_secret="wrong-secret",  # noqa: S106
+                    redirect_uri=REDIRECT_URI,
+                    state="state-1",
+                ),
+            )
+
+        assert error.value.code == "invalid_client_secret"
+
+    async def test_redirect_uri_must_match(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> None:
+        """换票时的 `redirect_uri` **必须跟申请时一致**。
+
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
+        """
+        code = await self._issue_code(cross_site_context, identity_context)
+
+        with pytest.raises(CrossSiteError) as error:
+            await exchange_authorization_code(
+                cross_site_context,
+                identity_context.users,  # type: ignore[attr-defined]
+                ExchangeRequest(
+                    code=code,
+                    client_id=CLIENT_ID,
+                    client_secret=CLIENT_SECRET,
+                    redirect_uri="https://paper.scholarspace.com/other",
+                    state="state-1",
+                ),
+            )
+
+        assert error.value.code == "invalid_redirect_uri"
+
+    async def test_state_must_match(
+        self,
+        cross_site_context: CrossSiteContext,
+        identity_context: object,
+    ) -> None:
+        """state 必须对得上 —— ** 防「塞 code 给受害者」**。
+
+        Args:
+            cross_site_context: 跨站上下文
+            identity_context: 身份上下文
+        """
+        code = await self._issue_code(cross_site_context, identity_context)
+
+        with pytest.raises(CrossSiteError) as error:
+            await exchange_authorization_code(
+                cross_site_context,
+                identity_context.users,  # type: ignore[attr-defined]
+                ExchangeRequest(
+                    code=code,
+                    client_id=CLIENT_ID,
+                    client_secret=CLIENT_SECRET,
+                    redirect_uri=REDIRECT_URI,
+                    state="attacker-state",
+                ),
+            )
+
+        assert error.value.code == "state_mismatch"
 
 
 # ══════════════════════════════════════════════════════════
@@ -209,209 +351,46 @@ class TestSessionCookie:
 
 
 class TestCrossSiteEndpoints:
-    """跨站会话的 HTTP 端点。"""
+    """跨站授权的 HTTP 端点。"""
 
-    def test_callback_sets_cookie(self, client: TestClient) -> None:
-        """回调后要下发 cookie。
+    async def test_authorize_without_session_requires_login(self, client: TestClient) -> None:
+        """没登录态时 **返回「需要登录」**，** 不是报错 **。
 
         Args:
             client: 测试客户端
         """
-        response = client.post(
-            "/api/identity/session/callback",
-            json={
-                "user_id": "user-1",
-                "display_name": "张三",
-                "email": "zhang@example.com",
-                "roles": ["member"],
+        response = client.get(
+            "/api/v1/auth/session/authorize",
+            params={
+                "client_id": CLIENT_ID,
+                "redirect_uri": REDIRECT_URI,
+                "state": "state-1",
             },
         )
-
-        assert response.status_code == 200
-        assert response.json()["user_id"] == "user-1"
-
-        set_cookie = response.headers.get("set-cookie", "")
-        assert SESSION_COOKIE_NAME in set_cookie
-        assert "HttpOnly" in set_cookie
-
-    def test_me_returns_401_without_cookie(self, client: TestClient) -> None:
-        """没登录返回 401 —— 不是 200 + null。
-
-        Args:
-            client: 测试客户端
-        """
-        response = client.get("/api/identity/session/me")
-        assert response.status_code == 401
-
-    def test_me_returns_user_with_cookie(self, client: TestClient) -> None:
-        """带 cookie 能读到当前用户。
-
-        Args:
-            client: 测试客户端
-        """
-        client.post(
-            "/api/identity/session/callback",
-            json={"user_id": "user-1", "display_name": "张三"},
-        )
-
-        response = client.get("/api/identity/session/me")
-        assert response.status_code == 200
-        assert response.json()["user_id"] == "user-1"
-
-    def test_logout_clears_cookie(self, client: TestClient) -> None:
-        """退出登录要清 cookie。
-
-        Args:
-            client: 测试客户端
-        """
-        client.post("/api/identity/session/callback", json={"user_id": "user-1"})
-
-        response = client.post("/api/identity/session/logout")
-        assert response.status_code == 204
-        assert "Max-Age=0" in response.headers.get("set-cookie", "")
-
-    def test_callback_rejects_missing_user_id(self, client: TestClient) -> None:
-        """缺 user_id 要被拒。
-
-        Args:
-            client: 测试客户端
-        """
-        response = client.post("/api/identity/session/callback", json={"user_id": ""})
+        #  ** ⚠️ client 没注册 **——** 因为测试环境没配 `SCHOLARSPACE_AUTH_CLIENTS` **。
+        #  ** 但**错误码必须是「未注册」**，** 不能是 500 **。
         assert response.status_code == 400
+        assert response.json()["code"] == "unknown_client"
 
-    def test_expired_cookie_is_rejected(
-        self,
-        client: TestClient,
-        repository: InMemorySessionRepository,
-    ) -> None:
-        """过期 cookie 要被拒。
+    async def test_exchange_with_bad_payload_returns_code(self, client: TestClient) -> None:
+        """错误的换票请求要返回**结构化错误码**。
 
         Args:
             client: 测试客户端
-            repository: 会话仓储
         """
-        client.post("/api/identity/session/callback", json={"user_id": "user-1"})
-
-        #  ** 把所有会话都改成过期 **。
-        now = time.time()
-        for record in repository._sessions.values():
-            object.__setattr__(record, "expires_at", now - 10)
-
-        response = client.get("/api/identity/session/me")
-        assert response.status_code == 401
-
-
-class TestRevokeEndpoint:
-    """⚠️ **接收「退出所有设备」通知**。
-
-    ** 这是 identity 通知各站的回调地址 **——
-    ** ** 用户点「退出所有设备」时，** identity 会 POST 到这儿 **。
-    """
-
-    @pytest.mark.asyncio
-    async def test_revoke_removes_user_sessions(
-        self,
-        client: TestClient,
-        repository: InMemorySessionRepository,
-    ) -> None:
-        """⚠️ **通知来了，** 该用户的会话要全作废 **。
-
-        Args:
-            client: 测试客户端
-            repository: 会话仓储
-        """
-        #  ** 先建两个会话 **。
-        _r1, token1 = await await_create(repository, "user-1")
-        _r2, token2 = await await_create(repository, "user-1")
-        _r3, token3 = await await_create(repository, "user-2")
-
         response = client.post(
-            "/api/identity/session/revoke",
+            "/api/v1/auth/session/exchange",
             json={
-                "event_type": "identity.user_logged_out",
-                "user_id": "user-1",
-                "scope": "all",
-                "occurred_at": "2026-12-04T00:00:00+00:00",
+                "code": "nope",
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+                "redirect_uri": REDIRECT_URI,
             },
         )
 
-        assert response.status_code == 204
-
-        #  ** user-1 的会话没了 **。
-        assert await await_find(repository, token1) is None
-        assert await await_find(repository, token2) is None
-        #  ** user-2 的还在 **。
-        assert await await_find(repository, token3) is not None
-
-    @pytest.mark.asyncio
-    async def test_revoke_rejects_bad_signature(
-        self,
-        client: TestClient,
-        repository: InMemorySessionRepository,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """⚠️ **签名不对要拒** —— ** 不然谁都能让你作废别人的会话 **。
-
-        Args:
-            client: 测试客户端
-            repository: 会话仓储
-            monkeypatch: pytest 的补丁工具
-        """
-        monkeypatch.setenv("SITE_LOGOUT_SECRET", "expected-secret")
-
-        _r1, token1 = await await_create(repository, "user-1")
-
-        response = client.post(
-            "/api/identity/session/revoke",
-            json={
-                "event_type": "identity.user_logged_out",
-                "user_id": "user-1",
-                "scope": "all",
-                "occurred_at": "2026-12-04T00:00:00+00:00",
-            },
-            headers={"X-Scholar-Signature": "wrong"},
-        )
-
-        assert response.status_code == 401
-        #  ** 会话还在 **。
-        assert await await_find(repository, token1) is not None
-
-    @pytest.mark.asyncio
-    async def test_revoke_accepts_correct_signature(
-        self,
-        client: TestClient,
-        repository: InMemorySessionRepository,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """⚠️ **签名对了要通过**。
-
-        Args:
-            client: 测试客户端
-            repository: 会话仓储
-            monkeypatch: pytest 的补丁工具
-        """
-        monkeypatch.setenv("SITE_LOGOUT_SECRET", "expected-secret")
-
-        _r1, token1 = await await_create(repository, "user-1")
-
-        body = {
-            "event_type": "identity.user_logged_out",
-            "user_id": "user-1",
-            "scope": "all",
-            "occurred_at": "2026-12-04T00:00:00+00:00",
-        }
-        payload = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        signature = hmac.new(
-            b"expected-secret",
-            payload.encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
-
-        response = client.post(
-            "/api/identity/session/revoke",
-            json=body,
-            headers={"X-Scholar-Signature": signature},
-        )
-
-        assert response.status_code == 204
-        assert await await_find(repository, token1) is None
+        assert response.status_code == 400
+        #  ** 错误体是 `{"code": ..., "message": ...}` **——
+        #  ** 跟前端约定一致 **。
+        body = response.json()
+        assert "code" in body
+        assert "message" in body

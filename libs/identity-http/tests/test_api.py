@@ -70,7 +70,7 @@ class TestSignup:
         assert body["user"] is not None
         assert body["user"]["email"] == "user@example.com"
 
-    def test_signup_persists_user(self, client: TestClient, repos: dict[str, Any]) -> None:
+    async def test_signup_persists_user(self, client: TestClient, repos: dict[str, Any]) -> None:
         """注册的用户落库了。"""
         client.post(
             "/api/identity/signup",
@@ -81,7 +81,7 @@ class TestSignup:
             },
         )
 
-        found = repos["users"].get_by_email("user@example.com")
+        found = await repos["users"].get_by_email("user@example.com")
         assert found is not None
 
     def test_duplicate_email_conflicts(self, client: TestClient) -> None:

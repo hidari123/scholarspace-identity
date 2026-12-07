@@ -7,6 +7,22 @@
 """
 
 from identity_core.application import Application, ApplicationIcon
+from identity_core.credentials import (
+    COMMON_PASSWORDS,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    PasswordPolicyError,
+    hash_password,
+    is_common_password,
+    normalize_password,
+    validate_password,
+    verify_password,
+)
+from identity_core.cross_site import (
+    AuthorizationCode,
+    ClientRegistration,
+    generate_authorization_code,
+)
 from identity_core.entities import (
     Credential,
     CredentialType,
@@ -25,6 +41,11 @@ from identity_core.events import (
     UserLoggedIn,
     UserRegistered,
 )
+from identity_core.logout_propagation import (
+    LogoutEvent,
+    LogoutSubscriber,
+    SubscriberRegistry,
+)
 from identity_core.policy import (
     EmailRequiredPolicy,
     PhoneRequiredPolicy,
@@ -35,10 +56,7 @@ from identity_core.policy import (
 )
 from identity_core.security import SecurityEvent, SecurityEventType
 from identity_core.sessions import (
-    AUTHORIZATION_CODE_TTL,
     SESSION_TTL_SECONDS,
-    AuthorizationCode,
-    LogoutEvent,
     OAuthState,
     Session,
     ThirdPartyBinding,
@@ -58,11 +76,15 @@ __version__ = "0.1.0"
 
 __all__ = [
     "AUTHORIZATION_CODE_TTL",
+    "COMMON_PASSWORDS",
+    "MAX_PASSWORD_LENGTH",
+    "MIN_PASSWORD_LENGTH",
     "SESSION_TTL_SECONDS",
     "VERIFICATION_TOKEN_TTL",
     "Application",
     "ApplicationIcon",
     "AuthorizationCode",
+    "ClientRegistration",
     "Credential",
     "CredentialType",
     "EmailAddress",
@@ -73,7 +95,9 @@ __all__ = [
     "InvalidEmailError",
     "InvalidPhoneError",
     "LogoutEvent",
+    "LogoutSubscriber",
     "OAuthState",
+    "PasswordPolicyError",
     "PhoneNumber",
     "PhoneRequiredPolicy",
     "Policy",
@@ -83,6 +107,7 @@ __all__ = [
     "SecurityEvent",
     "SecurityEventType",
     "Session",
+    "SubscriberRegistry",
     "ThirdPartyBinding",
     "User",
     "UserEmailBound",
@@ -94,7 +119,13 @@ __all__ = [
     "build_verification_token",
     "constant_time_equals",
     "evaluate_policies",
+    "generate_authorization_code",
     "generate_token",
     "generate_verification_token",
+    "hash_password",
     "hash_verification_token",
+    "is_common_password",
+    "normalize_password",
+    "validate_password",
+    "verify_password",
 ]

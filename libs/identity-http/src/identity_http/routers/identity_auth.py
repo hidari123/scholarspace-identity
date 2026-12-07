@@ -195,7 +195,7 @@ async def sign_up_endpoint(
     if not decision.allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={"code": "identity.rate_limited", "message": "尝试次数过多，请稍后再试"},
+            detail={"code": "rate_limited", "message": "尝试次数过多，请稍后再试"},
             headers={"Retry-After": str(decision.retry_after)},
         )
 
@@ -209,7 +209,7 @@ async def sign_up_endpoint(
     except AuthenticationError as exc:
         raise HTTPException(
             status_code=exc.status_code,
-            detail={"code": f"identity.{exc.code}", "message": exc.message},
+            detail={"code": exc.code, "message": exc.message},
         ) from exc
 
     await limiter.record_success(ip, account)
@@ -248,7 +248,7 @@ async def email_verify_endpoint(
     except AuthenticationError as exc:
         raise HTTPException(
             status_code=exc.status_code,
-            detail={"code": f"identity.{exc.code}", "message": exc.message},
+            detail={"code": exc.code, "message": exc.message},
         ) from exc
 
     #  ** 验证通过才建会话 **。
@@ -307,7 +307,7 @@ async def sign_in_endpoint(
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={"code": "identity.rate_limited", "message": "尝试次数过多，请稍后再试"},
+            detail={"code": "rate_limited", "message": "尝试次数过多，请稍后再试"},
             headers={"Retry-After": str(decision.retry_after)},
         )
 
@@ -328,7 +328,7 @@ async def sign_in_endpoint(
             await limiter.record_failure(ip, account)
         raise HTTPException(
             status_code=exc.status_code,
-            detail={"code": f"identity.{exc.code}", "message": exc.message},
+            detail={"code": exc.code, "message": exc.message},
         ) from exc
 
     await limiter.record_success(ip, account)
@@ -409,21 +409,21 @@ async def session_me_endpoint(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.not_authenticated", "message": "未登录"},
+            detail={"code": "not_authenticated", "message": "未登录"},
         )
 
     session = await context.sessions.get_by_token_hash(hash_token(token))
     if session is None or session.is_expired():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.not_authenticated", "message": "未登录"},
+            detail={"code": "not_authenticated", "message": "未登录"},
         )
 
     user = await context.users.get(session.user_id)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.not_authenticated", "message": "未登录"},
+            detail={"code": "not_authenticated", "message": "未登录"},
         )
 
     return {
@@ -484,14 +484,14 @@ async def applications_endpoint(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.not_authenticated", "message": "未登录"},
+            detail={"code": "not_authenticated", "message": "未登录"},
         )
 
     session = await context.sessions.get_by_token_hash(hash_token(token))
     if session is None or session.is_expired():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.not_authenticated", "message": "未登录"},
+            detail={"code": "not_authenticated", "message": "未登录"},
         )
 
     #  ** ⚠️ 角色过滤等 Policy/Binding 做完再接 **——

@@ -64,6 +64,20 @@ class UserRepository(Protocol):
         """保存用户（新增或更新）。"""
         ...
 
+    async def mark_email_verified(self, user_id: UUID) -> bool:
+        """把用户的邮箱标记成已验证。
+
+        ⚠️ ** 「邮箱已验证」是领域状态 **——
+        ** ** 它在 `EmailAddress.verified` 上 **。
+
+        Args:
+            user_id: 用户 id
+
+        Returns:
+            找到了并标记成功返回 `True`
+        """
+        ...
+
     async def exists_by_email(self, email: str) -> bool:
         """邮箱是否已被占用。"""
         ...

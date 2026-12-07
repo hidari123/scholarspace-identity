@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from functools import cache
 
+from identity_http.cross_site_ports import CrossSiteContext
 from identity_http.email import build_email_sender
 from identity_http.identity_ports import (
     EmailSender,
@@ -20,6 +21,10 @@ from identity_http.identity_ports import (
     OAuthStateRepository,
     SecurityEventRepository,
     VerificationTokenRepository,
+)
+from identity_http.storage.cross_site_memory import (
+    InMemoryAuthorizationCodeRepository,
+    StaticClientRegistry,
 )
 from identity_http.storage.identity_memory import (
     InMemoryIdentitySessionRepository,
@@ -31,6 +36,7 @@ from identity_http.storage.in_memory import InMemoryRepositories
 from identity_http.use_cases import IdentityContext
 
 __all__ = [
+    "build_cross_site_context",
     "build_email_sender",
     "build_identity_context",
     "build_identity_sessions",
@@ -130,4 +136,20 @@ def build_identity_context() -> IdentityContext:
         tokens=build_verification_tokens(),
         email=build_email_sender_cached(),
         events=build_security_events(),
+    )
+
+
+@cache
+def build_cross_site_context() -> CrossSiteContext:
+    """组装跨站授权上下文。
+
+    ⚠️ ** 授权码有状态（** 取出即删 **）**，
+    ** ** 每次请求新建一个的话，** 刚发的码就查不到了 **。
+
+    Returns:
+        跨站上下文
+    """
+    return CrossSiteContext(
+        authorization_codes=InMemoryAuthorizationCodeRepository(),
+        clients=StaticClientRegistry(),
     )

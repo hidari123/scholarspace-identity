@@ -132,17 +132,17 @@ def _raise_for_status(flow_status: FlowStatus, reason: str | None) -> None:
     if flow_status is FlowStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_202_ACCEPTED,
-            detail={"code": "identity.pending", "message": reason or "需要补充信息"},
+            detail={"code": "pending", "message": reason or "需要补充信息"},
         )
     if flow_status is FlowStatus.DENIED:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "identity.denied", "message": reason or "策略拒绝"},
+            detail={"code": "denied", "message": reason or "策略拒绝"},
         )
     if flow_status is FlowStatus.FAILED:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "identity.failed", "message": reason or "注册失败"},
+            detail={"code": "failed", "message": reason or "注册失败"},
         )
 
 
@@ -167,7 +167,7 @@ async def signup(
     if method == "email" and payload.email and await users.exists_by_email(payload.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"code": "identity.email_taken", "message": "该邮箱已被注册"},
+            detail={"code": "email_taken", "message": "该邮箱已被注册"},
         )
 
     data: dict[str, Any] = {}
@@ -186,7 +186,7 @@ async def signup(
     if result.user is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "identity.failed", "message": "注册未产出用户"},
+            detail={"code": "failed", "message": "注册未产出用户"},
         )
 
     # 落库
@@ -248,35 +248,35 @@ async def login(
     if method != "email" or not payload.email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "identity.unsupported_method", "message": "暂不支持的登录方式"},
+            detail={"code": "unsupported_method", "message": "暂不支持的登录方式"},
         )
 
     user = await users.get_by_email(payload.email)
     if user is None or not payload.password:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.invalid_credentials", "message": "邮箱或密码错误"},
+            detail={"code": "invalid_credentials", "message": "邮箱或密码错误"},
         )
 
     credential = await credentials.get_by_user_and_type(user.user_id, CredentialType.PASSWORD)
     if credential is None or not credential.secret_hash:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.invalid_credentials", "message": "邮箱或密码错误"},
+            detail={"code": "invalid_credentials", "message": "邮箱或密码错误"},
         )
 
     # ⚠️ bcrypt 的 cost 可能与当前配置不同 —— 用存的哈希自身的参数校验
     if not BcryptHasher().verify(payload.password, credential.secret_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.invalid_credentials", "message": "邮箱或密码错误"},
+            detail={"code": "invalid_credentials", "message": "邮箱或密码错误"},
         )
 
     # ⚠️ 账号被封禁 → 拒绝
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "identity.account_suspended", "message": "账号已被停用"},
+            detail={"code": "account_suspended", "message": "账号已被停用"},
         )
 
     return LoginResponse(user=_to_response(user))
@@ -316,7 +316,7 @@ async def verify_code(
     if not ok:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "identity.invalid_code", "message": "验证码无效或已过期"},
+            detail={"code": "invalid_code", "message": "验证码无效或已过期"},
         )
 
     return {"valid": True}
@@ -360,7 +360,7 @@ async def wechat_callback(
     except Exception as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "identity.invalid_credentials", "message": str(error)},
+            detail={"code": "invalid_credentials", "message": str(error)},
         ) from error
 
     # 已有这个微信身份 → 直接登录
@@ -375,7 +375,7 @@ async def wechat_callback(
     if result.user is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "identity.failed", "message": "注册未产出用户"},
+            detail={"code": "failed", "message": "注册未产出用户"},
         )
 
     await users.save(result.user)
@@ -406,7 +406,7 @@ def _get_wechat_provider() -> Any:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
-                "code": "identity.not_configured",
+                "code": "not_configured",
                 "message": f"缺少配置：{', '.join(missing)}",
             },
         )

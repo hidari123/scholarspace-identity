@@ -79,6 +79,26 @@ class InMemoryUserRepository:
             self._users[user.user_id] = user
             return user
 
+    async def mark_email_verified(self, user_id: UUID) -> bool:
+        """把用户的邮箱标记成已验证。
+
+        ⚠️ ** 「邮箱已验证」是领域状态 **——
+        ** ** 它在 `EmailAddress.verified` 上 **，
+        ** ** 存储层只是把改过的 `User` 存回去 **。
+
+        Args:
+            user_id: 用户 id
+
+        Returns:
+            找到了并标记成功返回 `True`
+        """
+        user = await self.get(user_id)
+        if user is None or user.email is None:
+            return False
+
+        await self.save(user.with_email(user.email.mark_verified()))
+        return True
+
     async def exists_by_email(self, email: str) -> bool:
         """邮箱是否已被占用。"""
         return await self.get_by_email(email) is not None

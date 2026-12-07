@@ -15,7 +15,13 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from identity_http.routers import auth, cross_site, identity_auth
+from identity_http.routers import (
+    auth,
+    cross_site,
+    identity_auth,
+    identity_cross_site,
+    identity_logout,
+)
 
 __all__ = ["create_app"]
 
@@ -61,6 +67,12 @@ def create_app(**kwargs: Any) -> FastAPI:
     #  ** 身份侧 **——
     #   ** identity 自己的会话 + 应用门户 **。
     app.include_router(identity_auth.router)
+    #  ** 跨站换票（身份侧）**——
+    #   ** 「一次登录，全站通行」的 identity 这侧 **。
+    app.include_router(identity_cross_site.router)
+    #  ** 退出传播 **——
+    #   ** 「你在 A 站退出，B 站也要退」**。
+    app.include_router(identity_logout.router)
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next: Any) -> Any:
@@ -123,10 +135,10 @@ def create_app(**kwargs: Any) -> FastAPI:
         #  ** ⇒ 这里显式声明成 `Any` **，** 让 isinstance 判断有意义 **。
         detail: Any = exc.detail
         if isinstance(detail, dict):
-            code = str(detail.get("code", "identity.server_error"))
+            code = str(detail.get("code", "server_error"))
             message = str(detail.get("message", ""))
         else:
-            code = "identity.server_error"
+            code = "server_error"
             message = str(detail)
 
         return JSONResponse(
@@ -166,7 +178,7 @@ def create_app(**kwargs: Any) -> FastAPI:
         return JSONResponse(
             status_code=422,
             content={
-                "code": "identity.invalid_request",
+                "code": "invalid_request",
                 "message": "请求参数不合法",
                 "details": details,
             },
@@ -191,7 +203,7 @@ def create_app(**kwargs: Any) -> FastAPI:
 
         return JSONResponse(
             status_code=500,
-            content={"code": "identity.server_error", "message": "服务出错了，请稍后再试"},
+            content={"code": "server_error", "message": "服务出错了，请稍后再试"},
         )
 
     @app.get("/health")

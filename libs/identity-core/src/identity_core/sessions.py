@@ -19,10 +19,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 __all__ = [
-    "AUTHORIZATION_CODE_TTL",
     "SESSION_TTL_SECONDS",
-    "AuthorizationCode",
-    "LogoutEvent",
     "OAuthState",
     "Session",
     "ThirdPartyBinding",
@@ -156,63 +153,3 @@ class ThirdPartyBinding:
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
-@dataclass(frozen=True, slots=True)
-class AuthorizationCode:
-    """跨站授权码 —— ** 一次性过站票 **。
-
-    ⚠️ ** identity 站只看到这串不透明的码 **，
-       ** 它看不到「回哪儿」** —— 回跳地址存在**发起方那个站自己那边**。
-       ** 这比直接把 `redirect_uri` 传给 identity 更安全 **。
-    """
-
-    #: 授权码（** 落库的是哈希 **）。
-    code_hash: str
-    #: 哪个站来换的。
-    client_id: str
-    #: 用户 id。
-    user_id: uuid.UUID
-    #: 创建时间。
-    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    #: 过期时间。
-    expires_at: datetime = field(default_factory=lambda: datetime.now(UTC) + timedelta(seconds=AUTHORIZATION_CODE_TTL))
-    #: 一次性 —— ** 换过就作废 **。
-    used_at: datetime | None = None
-    #: 绑定的会话 id —— ** 换票时用它 **。
-    session_id: str = ""
-
-    def is_expired(self, now: datetime | None = None) -> bool:
-        """过期了吗。
-
-        Args:
-            now: 当前时间
-
-        Returns:
-            过期返回 `True`
-        """
-        return (now or datetime.now(UTC)) >= self.expires_at
-
-    def is_used(self) -> bool:
-        """用过了吗。
-
-        Returns:
-            用过返回 `True`
-        """
-        return self.used_at is not None
-
-
-@dataclass(frozen=True, slots=True)
-class LogoutEvent:
-    """退出事件 —— ** 广播给所有站 **。
-
-    ⚠️ ** 「你在 A 站退出了，B 站也要退」** ——
-       ** 靠这个事件传播 **。
-    """
-
-    #: 用户 id。
-    user_id: uuid.UUID
-    #: 事件类型。
-    event_type: str = "identity.user_logged_out"
-    #: 哪些站收到了。
-    sites: tuple[str, ...] = ()
-    #: 发生时间。
-    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))

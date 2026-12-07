@@ -50,6 +50,7 @@ __all__ = [
     "request_email_verification",
     "sign_in",
     "sign_out",
+    "sign_out_all",
     "sign_up",
     "verify_email",
 ]
@@ -141,6 +142,18 @@ class SignUpResult:
 
     #: 提示用户的文案（i18n key）。
     message_key: str = "identity.state.checkEmail"
+
+
+def _hash_token(token: str) -> str:
+    """算 token 的哈希 —— ** 落库的是哈希，不是明文 **。
+
+    Args:
+        token: 明文 token
+
+    Returns:
+        SHA-256 哈希
+    """
+    return hash_token(token)
 
 
 def hash_password(password: str) -> str:
@@ -505,6 +518,22 @@ async def sign_out(
         return False
     await sessions.delete(session.session_id)
     return True
+
+
+async def sign_out_all(context: IdentityContext, user_id: str) -> int:
+    """退出所有设备 —— ** 撤销这个用户的全部会话 **。
+
+    ⚠️ ** 只退 identity 自己的 **——
+    ** ** 其它站的会话靠「退出传播」通知它们撤 **。
+
+    Args:
+        context: 身份上下文
+        user_id: 用户 id
+
+    Returns:
+        撤销了几个会话
+    """
+    return await context.sessions.delete_all_for_user(str(user_id))
 
 
 def constant_time_equals(left: str, right: str) -> bool:
