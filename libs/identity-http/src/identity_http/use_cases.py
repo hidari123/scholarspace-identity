@@ -31,6 +31,7 @@ from identity_core.verification import (
 )
 from identity_providers import BcryptHasher
 
+from identity_http.account_status import build_account_status_checker
 from identity_http.flows import build_credential, run_signup_flow
 from identity_http.identity_ports import (
     EmailSender,
@@ -491,6 +492,31 @@ async def sign_in(
         raise AuthenticationError(
             "email_not_verified",
             "邮箱还没验证，我们重新发了一封验证邮件",
+            403,
+        )
+
+    #  ** ⚠️ ⚠️ ⚠️ 账号被停用了吗 ⚠⚠️ ⚠═
+    #   ** 「停用」**是 auth 侧的决定 **（** ADR-0017 **）**——
+    #   ** ** ** ** 不问的话**「停用一个用户」是假的 **，
+    #   ** ** ** ** ** 停了**照样能登录、能用 **。
+    #
+    #   ** ⇒ 问 auth **。
+    account_status = await build_account_status_checker().status_of(
+        str(user.user_id),
+    )
+    if account_status.suspended:
+        await context.events.record(
+            SecurityEvent(
+                event_type=SecurityEventType.LOGIN_FAILED,
+                account=normalized,
+                ip=request.ip,
+                user_agent=request.user_agent,
+                reason="account_suspended",
+            )
+        )
+        raise AuthenticationError(
+            "account_suspended",
+            "账号已被停用，请联系管理员",
             403,
         )
 
