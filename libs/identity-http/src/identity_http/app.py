@@ -22,6 +22,7 @@ from identity_http.routers import (
     cross_site,
     identity_auth,
     identity_cross_site,
+    identity_impersonation,
     identity_logout,
     identity_mfa,
     identity_providers,
@@ -121,6 +122,8 @@ def create_app(**kwargs: Any) -> FastAPI:
     #  ** 跨站换票（身份侧）**——
     #   ** 「一次登录，全站通行」的 identity 这侧 **。
     app.include_router(identity_cross_site.router)
+    #  ** 管理员冒充 **——** 「以某个用户的身份看东西」**。
+    app.include_router(identity_impersonation.router)
     #  ** 退出传播 **——
     #   ** 「你在 A 站退出，B 站也要退」**。
     app.include_router(identity_logout.router)

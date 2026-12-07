@@ -203,6 +203,19 @@ class InMemorySecurityEventRepository:
         self._subscribers: list[Callable[[SecurityEvent], None]] = []
         self._lock = asyncio.Lock()
 
+    async def list_all(self) -> tuple[SecurityEvent, ...]:
+        """列出所有事件。
+
+        ⚠️ ** 为什么需要它 **——
+        ** ** ** 审计**要能查「发生过什么」**，
+        ** ** ** 冒充**要能查「谁进去过、理由是什么」**。
+
+        Returns:
+            事件列表（** 按发生顺序 **）
+        """
+        async with self._lock:
+            return tuple(self._events)
+
     async def record(self, event: SecurityEvent) -> None:
         """记一条事件，** 并通知所有订阅者 **。
 

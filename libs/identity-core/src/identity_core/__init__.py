@@ -54,6 +54,13 @@ from identity_core.events import (
     UserLoggedIn,
     UserRegistered,
 )
+from identity_core.impersonation import (
+    IMPERSONATION_MAX_DURATION_SECONDS,
+    ImpersonationError,
+    ImpersonationGrant,
+    ImpersonationRequest,
+    ImpersonationSession,
+)
 from identity_core.logout_propagation import (
     LogoutEvent,
     LogoutSubscriber,
@@ -98,6 +105,7 @@ __all__ = [
     "AUTHORIZATION_CODE_TTL",
     "COMMON_PASSWORDS",
     "DEFAULT_CONSENT_SCOPES",
+    "IMPERSONATION_MAX_DURATION_SECONDS",
     "MAX_PASSWORD_LENGTH",
     "MIN_PASSWORD_LENGTH",
     "SESSION_TTL_SECONDS",
@@ -116,6 +124,10 @@ __all__ = [
     "Identity",
     "IdentityBound",
     "IdentityEvent",
+    "ImpersonationError",
+    "ImpersonationGrant",
+    "ImpersonationRequest",
+    "ImpersonationSession",
     "InvalidEmailError",
     "InvalidPhoneError",
     "LogoutEvent",

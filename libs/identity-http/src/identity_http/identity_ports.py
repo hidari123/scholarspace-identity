@@ -181,6 +181,17 @@ class SecurityEventRepository(Protocol):
         """
         ...
 
+    async def list_all(self) -> tuple[SecurityEvent, ...]:
+        """列出所有事件。
+
+        ⚠️ ** 为什么需要它 **——
+        ** ** ** 审计**要能查「发生过什么」**。
+
+        Returns:
+            事件列表
+        """
+        ...
+
     def subscribe(self, handler: Callable[[SecurityEvent], None]) -> None:
         """挂一个订阅者 —— 突增时触发告警。
 
