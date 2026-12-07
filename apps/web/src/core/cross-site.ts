@@ -28,15 +28,20 @@
  * ```
  */
 
-import { AuthClient } from '@scholarspace/auth-client';
+import { AuthClient, resolveConfig } from '@scholarspace/auth-client';
 import { cookies } from 'next/headers';
 
+/**
+ * ⚠️ ** 地址从统一配置来 **——
+ *   ** ** 解析规则**跟前端**完全一致 **。
+ */
+const config = resolveConfig(process.env);
+
 /** identity 服务的地址 —— ** 服务端专用 **。 */
-const IDENTITY_URL =
-  process.env.IDENTITY_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
+const IDENTITY_URL = config.identityUrl;
 
 /** 本站的后端地址（** identity-http **）—— ** 站本地会话存在那儿 **。 */
-const SITE_API_URL = process.env.SITE_API_URL ?? 'http://127.0.0.1:8002';
+const SITE_API_URL = config.browserApiUrl ?? config.identityUrl;
 
 /** 本站自己的会话 cookie 名。 */
 export const SESSION_COOKIE_NAME = 'scholarspace_site_session';
@@ -53,10 +58,10 @@ function readSiteCredentials(): {
   readonly clientSecret: string;
   readonly redirectUri: string;
 } {
-  const origin = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? 'http://127.0.0.1:3111';
+  const origin = config.siteOrigin;
 
   return {
-    clientId: process.env.SITE_CLIENT_ID ?? 'identity',
+    clientId: config.siteClientId,
     clientSecret: process.env.SITE_CLIENT_SECRET ?? 'dev-secret',
     redirectUri: process.env.SITE_REDIRECT_URI ?? `${origin}/auth/callback`,
   };

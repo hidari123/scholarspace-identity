@@ -6,19 +6,30 @@
  */
 
 import path from 'node:path';
-
+import { resolveConfig } from '@scholarspace/auth-client';
 import { createNextConfig } from '../../../scholarspace/packages/conventions/nextjs/next.config.base';
+
+/**
+ * ⚠️ ** 地址从统一配置来 **——
+ *   ** ** 解析规则**跟前端**完全一致 **，
+ *   ** ** ** 不会出现「前端连 A 后端连 B」**。
+ */
+const config = resolveConfig(process.env);
 
 export default createNextConfig({
   siteId: 'identity',
-  backendUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002',
+  backendUrl: config.identityUrl,
   overrides: {
     /**
      * ⚠️ ** 两个包都要 transpile **——
      *   ** 它们导出的是源码 **，** Next 得自己编译 **，
      *   ** 否则 `'use client'` 边界会失效 **。
      */
-    transpilePackages: ['@scholarspace/ui', '@scholarspace/identity-ui'],
+    transpilePackages: [
+      '@scholarspace/ui',
+      '@scholarspace/identity-ui',
+      '@scholarspace/auth-client',
+    ],
 
     /**
      *  ** `outputFileTracingRoot` 指向仓根 **——

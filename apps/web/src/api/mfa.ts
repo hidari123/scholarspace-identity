@@ -7,7 +7,7 @@
  */
 
 /** 后端基址。 */
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
+import { API_BASE as BASE } from '../core/config';
 
 /**
  * 带状态码的错误 —— ** 页面要靠它判断「是不是没登录」**。

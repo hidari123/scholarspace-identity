@@ -46,6 +46,7 @@
  ** ** 不会漏放行 **。
  */
 
+import { resolveConfig } from '@scholarspace/auth-client';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
@@ -61,11 +62,21 @@ const SESSION_COOKIE_NAME = 'scholarspace_site_session';
  */
 const PROTECTED_PREFIXES = ['/account', '/settings', '/library', '/papers'];
 
+/**
+ * ⚠️ ** 地址从统一配置来 **——
+ *   ** ** 解析规则**跟前端**完全一致 **。
+ *
+ * ⚠️ ** 叫 `appConfig` **——
+ *   ** ** 下面**已经有一个 `config` **（** 站点的静态配置 **），
+ *   ** ** ** 重名会**互相覆盖** **。
+ */
+const appConfig = resolveConfig(process.env);
+
 /** identity 服务的地址。 */
-const IDENTITY_URL = process.env.IDENTITY_URL ?? 'http://127.0.0.1:8002';
+const IDENTITY_URL = appConfig.identityUrl;
 
 /** 本站自己的 client id。 */
-const CLIENT_ID = process.env.SITE_CLIENT_ID ?? 'identity';
+const CLIENT_ID = appConfig.siteClientId;
 
 /** 本站的回调地址。 */
 const REDIRECT_URI = process.env.SITE_REDIRECT_URI ?? '/auth/callback';

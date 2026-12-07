@@ -11,7 +11,7 @@
  */
 
 /** 后端基址。 */
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
+import { API_BASE as BASE } from '../core/config';
 
 /** 一个应用。 */
 export interface ApplicationItem {

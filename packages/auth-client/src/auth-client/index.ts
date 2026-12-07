@@ -52,6 +52,17 @@ export {
   type AuthClientOptions,
 } from './client';
 export {
+  browserBaseUrl,
+  type ConfigSource,
+  DEPLOYMENT_MODES,
+  type DeploymentMode,
+  REGISTRATION_MODES,
+  type RegistrationMode,
+  type ResolvedConfig,
+  resolveConfig,
+  trimUrl,
+} from './config';
+export {
   buildClearSessionCookie,
   buildSessionCookie,
   type CookieOptions,

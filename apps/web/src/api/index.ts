@@ -35,7 +35,7 @@ let pendingMfaChallenge: string | null = null;
 /** 这个用户开了哪些二次验证方式 —— ** 跟挑战一起带回来 **。 */
 let pendingMfaMethods: string[] = [];
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8002';
+import { API_BASE as BASE } from '../core/config';
 
 /**
  * 把后端的错误码映射成本站的 i18n key。
@@ -233,21 +233,21 @@ export const api = {
     return challenge ?? undefined;
   },
 
-    /**
-     * 取「这个用户开了哪些二次验证方式」。
-     *
-     * ⚠️ ** 为什么也放在模块级变量里 **——
-     *   ** ** MFA 闸门**没发 cookie** **，
-     *   ** ** **没法用会话去问 `/mfa/methods`** **。
-     *   ** ** 所以后端**在登录响应里一起带回来**。
-     *
-     * @returns 方式列表
-     */
-    takePendingMfaMethods(): string[] {
-      const methods = pendingMfaMethods;
-      pendingMfaMethods = [];
-      return methods;
-    },
+  /**
+   * 取「这个用户开了哪些二次验证方式」。
+   *
+   * ⚠️ ** 为什么也放在模块级变量里 **——
+   *   ** ** MFA 闸门**没发 cookie** **，
+   *   ** ** **没法用会话去问 `/mfa/methods`** **。
+   *   ** ** 所以后端**在登录响应里一起带回来**。
+   *
+   * @returns 方式列表
+   */
+  takePendingMfaMethods(): string[] {
+    const methods = pendingMfaMethods;
+    pendingMfaMethods = [];
+    return methods;
+  },
 
   /**
    * 注册。
