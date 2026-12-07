@@ -191,3 +191,63 @@ class WechatCallbackRequest(BaseModel):
 
     code: str = Field(min_length=1)
     state: str = Field(min_length=1)
+
+# ══════════════════════════════════════════════════════════
+# 身份侧（/api/v1/auth/*）的请求模型
+#
+# ⚠️ **为什么要跟站侧（/api/identity/*）分开** ——
+#   站侧是「跨站换来的登录态」，
+#   身份侧是「用户自己在这里登录」。
+#   ** 两边的字段不一样 **。
+#
+# ⚠️ **字段要跟前端严格对齐 **——
+#   ** 前端 `api/index.ts` 显式列字段 **，
+#   ** 后端 `extra="forbid"` **，
+#   ** ** 多一个少一个都是 422 **。
+# ══════════════════════════════════════════════════════════
+
+
+class IdentitySignUpRequest(BaseModel):
+    """身份侧的注册请求。
+
+    ⚠️ ** 没有 `method` **——
+       ** 身份侧只走邮箱 **，
+       ** 第三方注册走 OAuth 回调 **。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr = Field(description="邮箱")
+    password: str = Field(description="密码", min_length=12, max_length=128)
+    display_name: str = Field(default="", max_length=64, description="昵称")
+    #: 邮箱验证码（** 可选 **——** 流程用邮件链接，不用验证码 **）。
+    code: str = Field(default="", max_length=8, description="邮箱验证码")
+
+
+class IdentitySignInRequest(BaseModel):
+    """身份侧的登录请求。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: str = Field(default="email", description="登录方式：email / phone")
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, max_length=128)
+    phone: str | None = None
+    #: 「记住我」——** 不记的话会话只活 24 小时 **。
+    remember: bool = Field(default=True, description="是否记住我")
+
+
+class IdentityPasswordResetRequest(BaseModel):
+    """身份侧的「发起找回密码」请求。
+
+    ⚠️ ** 邮箱不存在也返回 200 **——
+       ** ** 否则就成了「邮箱探测」接口 **。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: str = Field(default="email", description="登录方式")
+    email: EmailStr | None = None
+    phone: str | None = None
+    password: str | None = Field(default=None, max_length=128)
+    code: str | None = Field(default=None, max_length=8)

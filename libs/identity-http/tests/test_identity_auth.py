@@ -123,7 +123,6 @@ def _signup(client: TestClient, email: str = "a@example.com") -> None:
     client.post(
         "/api/v1/auth/sign-up",
         json={
-            "method": "email",
             "email": email,
             "password": "Tr0ub4dor&3-Kestrel",
             "display_name": "测试",
@@ -143,7 +142,6 @@ class TestIdentityAuth:
         response = client.post(
             "/api/v1/auth/sign-up",
             json={
-                "method": "email",
                 "email": "a@example.com",
                 "password": "Tr0ub4dor&3-Kestrel",
                 "display_name": "测试",
@@ -160,7 +158,6 @@ class TestIdentityAuth:
     def test_duplicate_email_is_indistinguishable(self, client: TestClient) -> None:
         """⚠️ **重复邮箱和新邮箱的响应必须一模一样**。"""
         payload = {
-            "method": "email",
             "email": "dup@example.com",
             "password": "Tr0ub4dor&3-Kestrel",
         }

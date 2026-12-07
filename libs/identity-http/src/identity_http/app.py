@@ -7,12 +7,14 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from identity_http.routers import (
@@ -25,6 +27,42 @@ from identity_http.routers import (
 )
 
 __all__ = ["create_app"]
+
+#: 默认允许的跨域来源。
+#:
+#: ** ⚠️ 为什么必须有 CORS **——
+#: ** 前端是另一个源**（** `localhost:3000` **），
+#: ** fetch 到 `127.0.0.1:8002` 属于跨域，
+#: ** 浏览器会先发 OPTIONS 预检 **——
+#: ** 没有 `Access-Control-Allow-Origin` 就直接拦截 **。
+#:
+#: ** ⚠️ 实测踩过 **——
+#: ** 前端显示「网络异常，请检查连接后重试」，
+#: ** 但后端日志里**根本没有这个请求 **——
+#: ** ** 响应被浏览器拦了，前端只看到 fetch 抛异常 **。
+#:
+#: ** 生产环境用 `CORS_ALLOW_ORIGINS` 覆盖 **。
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3111",
+    "http://127.0.0.1:3111",
+)
+
+
+def _cors_origins() -> list[str]:
+    """读允许的跨域来源。
+
+    ** 从环境变量读 **。
+    生产环境不能带着裸地上线。
+
+    Returns:
+        来源列表
+    """
+    raw = os.environ.get("CORS_ALLOW_ORIGINS", "")
+    if not raw.strip():
+        return list(DEFAULT_CORS_ORIGINS)
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 #: 日志器。
 logger = logging.getLogger(__name__)
@@ -59,6 +97,16 @@ def create_app(**kwargs: Any) -> FastAPI:
         version="0.1.0",
         lifespan=_lifespan,
         **kwargs,
+    )
+
+    #  ** CORS **——
+    #  ** 前端在另一个源 **，** 不加这个浏览器直接拦截 **。
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins(),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     app.include_router(auth.router)

@@ -123,10 +123,13 @@ class TestErrorContract:
     def test_missing_field_has_code(self, client: TestClient) -> None:
         """⚠️ ** 缺字段也要有 `code` **。
 
+        ** 用注册端点测 **——
+        ** 那边的 `email` 是必填 **，** 缺了必然 422 **。
+
         Args:
             client: 测试客户端
         """
-        response = client.post("/api/v1/auth/sign-in", json={})
+        response = client.post("/api/v1/auth/sign-up", json={})
 
         assert response.status_code == 422
         body = response.json()

@@ -234,7 +234,6 @@ class TestLogoutEndpoints:
         client.post(
             "/api/v1/auth/sign-up",
             json={
-                "method": "email",
                 "email": "logout@test.com",
                 "password": "Tr0ub4dor&3-Kestrel",
                 "display_name": "退出测试",

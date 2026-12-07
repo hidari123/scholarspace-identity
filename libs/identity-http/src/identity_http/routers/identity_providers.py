@@ -42,7 +42,7 @@ from identity_http.rate_limit import RateLimiter
 from identity_http.request_info import client_ip
 from identity_http.schemas import (
     EmailCodeRequest,
-    LoginRequest,
+    IdentityPasswordResetRequest,
     OAuthCallbackRequest,
     PasswordResetConfirmRequest,
 )
@@ -479,7 +479,7 @@ async def email_code_endpoint(
 
 @router.post("/password-reset")
 async def password_reset_endpoint(
-    payload: LoginRequest,
+    payload: IdentityPasswordResetRequest,
     context: Annotated[Any, Depends(get_identity_context)],
 ) -> dict[str, bool]:
     """发起找回密码 —— ** 发邮件链接 **。

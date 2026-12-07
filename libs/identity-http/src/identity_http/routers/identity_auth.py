@@ -34,8 +34,8 @@ from identity_http.identity_ports import EmailSender
 from identity_http.rate_limit import RateLimiter
 from identity_http.request_info import client_ip
 from identity_http.schemas import (
-    LoginRequest,
-    SignupRequest,
+    IdentitySignInRequest,
+    IdentitySignUpRequest,
 )
 from identity_http.storage.in_memory import (
     InMemoryCredentialRepository,
@@ -164,7 +164,7 @@ def _clear_session_cookie(response: Response) -> None:
 
 @router.post("/sign-up")
 async def sign_up_endpoint(
-    payload: SignupRequest,
+    payload: IdentitySignUpRequest,
     request: Request,
     context: Annotated[Any, Depends(get_identity_context)],
     limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
@@ -272,7 +272,7 @@ async def email_verify_endpoint(
 
 @router.post("/sign-in")
 async def sign_in_endpoint(
-    payload: LoginRequest,
+    payload: IdentitySignInRequest,
     request: Request,
     response: Response,
     context: Annotated[Any, Depends(get_identity_context)],
