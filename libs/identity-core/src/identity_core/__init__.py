@@ -61,6 +61,13 @@ from identity_core.impersonation import (
     ImpersonationRequest,
     ImpersonationSession,
 )
+from identity_core.invitation import (
+    INVITE_CODE_TTL_DAYS,
+    Invitation,
+    InvitationError,
+    generate_invite_code,
+    hash_invite_code,
+)
 from identity_core.logout_propagation import (
     LogoutEvent,
     LogoutSubscriber,
@@ -80,6 +87,11 @@ from identity_core.policy import (
     PolicyAction,
     PolicyDecision,
     evaluate_policies,
+)
+from identity_core.registration import (
+    RegistrationMode,
+    RegistrationPolicy,
+    registration_mode_from_env,
 )
 from identity_core.security import SecurityEvent, SecurityEventType
 from identity_core.sessions import (
@@ -106,6 +118,7 @@ __all__ = [
     "COMMON_PASSWORDS",
     "DEFAULT_CONSENT_SCOPES",
     "IMPERSONATION_MAX_DURATION_SECONDS",
+    "INVITE_CODE_TTL_DAYS",
     "MAX_PASSWORD_LENGTH",
     "MIN_PASSWORD_LENGTH",
     "SESSION_TTL_SECONDS",
@@ -130,6 +143,8 @@ __all__ = [
     "ImpersonationSession",
     "InvalidEmailError",
     "InvalidPhoneError",
+    "Invitation",
+    "InvitationError",
     "LogoutEvent",
     "LogoutSubscriber",
     "MfaMethodType",
@@ -142,6 +157,8 @@ __all__ = [
     "PolicyAction",
     "PolicyDecision",
     "ProviderType",
+    "RegistrationMode",
+    "RegistrationPolicy",
     "SecurityEvent",
     "SecurityEventType",
     "Session",
@@ -162,12 +179,15 @@ __all__ = [
     "evaluate_access",
     "evaluate_policies",
     "generate_authorization_code",
+    "generate_invite_code",
     "generate_token",
     "generate_verification_token",
+    "hash_invite_code",
     "hash_password",
     "hash_verification_token",
     "is_common_password",
     "normalize_password",
+    "registration_mode_from_env",
     "validate_password",
     "verify_password",
 ]

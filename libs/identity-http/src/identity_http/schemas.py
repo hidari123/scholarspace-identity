@@ -222,6 +222,8 @@ class IdentitySignUpRequest(BaseModel):
     display_name: str = Field(default="", max_length=64, description="昵称")
     #: 邮箱验证码（** 可选 **——** 流程用邮件链接，不用验证码 **）。
     code: str = Field(default="", max_length=8, description="邮箱验证码")
+    #: 邀请码 —— ** ⚠️ 「邀请注册」模式下必填 **。
+    invite_code: str = Field(default="", max_length=64, description="邀请码")
 
 
 class IdentitySignInRequest(BaseModel):

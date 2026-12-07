@@ -30,6 +30,7 @@ from identity_http.access import build_role_provider
 from identity_http.applications import build_applications
 from identity_http.composition import (
     build_identity_context,
+    build_invitation_repository,
     build_mfa_repository,
     build_repositories,
     build_webauthn_challenges,
@@ -37,6 +38,12 @@ from identity_http.composition import (
 from identity_http.email import build_email_sender
 from identity_http.identity_ports import EmailSender
 from identity_http.rate_limit import RateLimiter
+from identity_http.registration import (
+    RegistrationContext,
+    RegistrationPolicy,
+    build_registration_policy,
+    check_registration,
+)
 from identity_http.request_info import client_ip
 from identity_http.schemas import (
     IdentitySignInRequest,
@@ -129,6 +136,27 @@ def get_email_sender() -> EmailSender:
     return build_email_sender()
 
 
+def get_registration_policy() -> RegistrationPolicy:
+    """拿注册策略 —— ** 「谁能注册」**。
+
+    Returns:
+        注册策略
+    """
+    return build_registration_policy()
+
+
+def get_registration_context() -> RegistrationContext:
+    """拿注册上下文。
+
+    Returns:
+        注册上下文
+    """
+    return RegistrationContext(
+        policy=get_registration_policy(),
+        invitations=build_invitation_repository(),
+    )
+
+
 def _set_session_cookie(response: Response, token: str, remember: bool) -> None:
     """设会话 cookie。
 
@@ -167,12 +195,35 @@ def _clear_session_cookie(response: Response) -> None:
 # ══════════════════════════════════════════════════════════
 
 
+@router.get("/registration")
+async def registration_mode_endpoint(
+    policy: Annotated[Any, Depends(get_registration_policy)],
+) -> dict[str, object]:
+    """现在「谁能注册」—— ** 给前端看的 **。
+
+    ⚠️ ** ⚠️ 前端要靠这个**决定显示什么 **——
+    ** ** ** ** 比如「要不要显示邀请码输入框」**。
+
+    ⚠️ ** ⚠️ ** 这只是「提示」**——
+    ** ** ** ** 真正的判断在**注册接口**里 **，
+    ** ** ** ** ** 前端说「不用邀请码」**不代表真的不用 **。
+
+    Args:
+        policy: 注册策略
+
+    Returns:
+        描述
+    """
+    return dict(policy.describe())
+
+
 @router.post("/sign-up")
 async def sign_up_endpoint(
     payload: IdentitySignUpRequest,
     request: Request,
     context: Annotated[Any, Depends(get_identity_context)],
     limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    registration: Annotated[Any, Depends(get_registration_context)],
 ) -> dict[str, str]:
     """邮箱 + 密码注册 —— ** ⚠️ 消除账号枚举 **。
 
@@ -186,13 +237,31 @@ async def sign_up_endpoint(
         request: 请求对象
         context: 身份上下文
         limiter: 限流器
+        registration: 注册上下文
 
     Returns:
         「请查收邮件」
 
     Raises:
-        HTTPException: 邮箱格式不对 / 密码不合规 / 被限流
+        HTTPException: 邮箱格式不对 / 密码不合规 / 被限流 / 注册已关闭 / 邀请码不对
     """
+    #  ⚠️ ⚠️ ⚠️ 注册模式先判 ⚠⚠️ ⚠═
+    #   ** 「完全关闭」**优先于**「邀请码对不对」**。
+    #   ** ⇒ ** 限流之前就拒 **——
+    #   ** ** ** 不该给「不开放注册」的站**消耗限流额度 **。
+    registration_decision = await check_registration(
+        registration,
+        invite_code=payload.invite_code or "",
+    )
+    if not registration_decision.allowed:
+        raise HTTPException(
+            status_code=registration_decision.status_code,
+            detail={
+                "code": registration_decision.code,
+                "message": registration_decision.message,
+            },
+        )
+
     ip = client_ip(request)
     account = (payload.email or "").strip().lower()
 

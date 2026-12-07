@@ -28,6 +28,7 @@ from identity_http.identity_ports import (
 )
 from identity_http.mfa import MfaContext
 from identity_http.mfa_ports import MfaRepository, WebAuthnChallengeRepository
+from identity_http.registration import InvitationRepository
 from identity_http.storage.consent_memory import InMemoryConsentRepository
 from identity_http.storage.cross_site_memory import (
     InMemoryAuthorizationCodeRepository,
@@ -40,6 +41,7 @@ from identity_http.storage.identity_memory import (
     InMemoryVerificationTokenRepository,
 )
 from identity_http.storage.in_memory import InMemoryRepositories
+from identity_http.storage.invitation_memory import InMemoryInvitationRepository
 from identity_http.storage.mfa_memory import (
     InMemoryMfaRepository,
     InMemoryWebAuthnChallengeRepository,
@@ -259,3 +261,17 @@ def build_consent_repository() -> ConsentRepository:
         同意记录仓储
     """
     return InMemoryConsentRepository()
+
+
+@cache
+def build_invitation_repository() -> InvitationRepository:
+    """组装邀请仓储。
+
+    ⚠️ ** 默认是内存实现 **——
+    ** ** 生产环境在这里换成真库 **，
+    ** ** ** 并且**核销要原子**（** 两个人同时用同一个邀请码 **）。
+
+    Returns:
+        邀请仓储
+    """
+    return InMemoryInvitationRepository()
