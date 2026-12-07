@@ -328,7 +328,7 @@ async def email_verify_endpoint(
     #  ** 验证通过才建会话 **。
     _session, plain = await create_session(context.sessions, user, remember=True)
 
-    origin = os.environ.get("NEXT_PUBLIC_SITE_ORIGIN", "http://127.0.0.1:3111")
+    origin = os.environ.get("NEXT_PUBLIC_SITE_ORIGIN", "http://127.0.0.1:3000")
     redirect = RedirectResponse(url=f"{origin.rstrip('/')}/", status_code=303)
 
     #  ** ⚠️ cookie 要设在 `redirect` 上，不是注入的 `response` 上 **——

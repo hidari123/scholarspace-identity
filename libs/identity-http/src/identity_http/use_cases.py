@@ -191,7 +191,7 @@ def _verify_origin() -> str:
     Returns:
         站点 origin
     """
-    return os.environ.get("NEXT_PUBLIC_SITE_ORIGIN", "http://127.0.0.1:3111").rstrip("/")
+    return os.environ.get("NEXT_PUBLIC_SITE_ORIGIN", "http://127.0.0.1:3000").rstrip("/")
 
 
 async def request_email_verification(
