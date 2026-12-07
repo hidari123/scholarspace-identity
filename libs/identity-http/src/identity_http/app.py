@@ -21,6 +21,7 @@ from identity_http.routers import (
     identity_auth,
     identity_cross_site,
     identity_logout,
+    identity_providers,
 )
 
 __all__ = ["create_app"]
@@ -73,6 +74,8 @@ def create_app(**kwargs: Any) -> FastAPI:
     #  ** 退出传播 **——
     #   ** 「你在 A 站退出，B 站也要退」**。
     app.include_router(identity_logout.router)
+    #  ** 第三方授权 + 验证码 + 找回密码 **。
+    app.include_router(identity_providers.router)
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next: Any) -> Any:

@@ -98,20 +98,51 @@ class OAuthProfile(ProviderProfile):
 class OAuthProvider(Protocol):
     """OAuth 类 Provider 协议。"""
 
-    #: Provider 类型
-    provider_type: ProviderType
+    @property
+    def provider_type(self) -> ProviderType:
+        """Provider 类型。"""
+        ...
 
-    #: 授权端点
-    authorize_url: str
+    @property
+    def authorize_url(self) -> str:
+        """授权端点。"""
+        ...
 
-    #: 回调地址
-    redirect_uri: str
+    @property
+    def redirect_uri(self) -> str:
+        """回调地址。"""
+        ...
 
     def build_authorize_url(self, state: str) -> str:
         """构造授权跳转 URL。
 
         Args:
             state: 防 CSRF 的随机串（**必须**由服务端生成并签名）
+        """
+        ...
+
+    def generate_state(self) -> str:
+        """生成并签名一个 state。
+
+        ⚠️ ** 必须服务端生成 **——
+        ** ** 客户端自己生成的话攻击者能伪造 **。
+
+        Returns:
+            state
+        """
+        ...
+
+    def verify_state(self, state: str, expected_state: str | None = None) -> bool:
+        """校验 state。
+
+        ⚠️ ** 签名不对 / 过期都返回 `False` **。
+
+        Args:
+            state: 待校验的 state
+            expected_state: 期望的 state（** 给了就要求全等 **）
+
+        Returns:
+            有效返回 `True`
         """
         ...
 

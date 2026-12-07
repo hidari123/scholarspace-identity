@@ -132,6 +132,27 @@ class LoginResponse(BaseModel):
     expires_in: int | None = None
 
 
+class OAuthCallbackRequest(BaseModel):
+    """第三方授权回调请求。
+
+    ⚠️ **`state` 必须原样带回** —— ** 防 CSRF **。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(description="第三方给的授权码")
+    state: str | None = Field(default=None, description="防 CSRF 的 state")
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    """确认改密码的请求。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(description="重置链接里的 token")
+    password: str = Field(description="新密码", min_length=12, max_length=128)
+
+
 class EmailCodeRequest(BaseModel):
     """发送验证码请求。"""
 
