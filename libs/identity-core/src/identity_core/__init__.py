@@ -6,6 +6,7 @@
    公开 API 只从这里导出。禁止 `from identity_core.entities import ...`。
 """
 
+from identity_core.application import Application, ApplicationIcon
 from identity_core.entities import (
     Credential,
     CredentialType,
@@ -32,10 +33,36 @@ from identity_core.policy import (
     PolicyDecision,
     evaluate_policies,
 )
+from identity_core.security import SecurityEvent, SecurityEventType
+from identity_core.sessions import (
+    AUTHORIZATION_CODE_TTL,
+    SESSION_TTL_SECONDS,
+    AuthorizationCode,
+    LogoutEvent,
+    OAuthState,
+    Session,
+    ThirdPartyBinding,
+    generate_token,
+)
+from identity_core.verification import (
+    VERIFICATION_TOKEN_TTL,
+    VerificationPurpose,
+    VerificationToken,
+    build_verification_token,
+    constant_time_equals,
+    generate_verification_token,
+    hash_verification_token,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "AUTHORIZATION_CODE_TTL",
+    "SESSION_TTL_SECONDS",
+    "VERIFICATION_TOKEN_TTL",
+    "Application",
+    "ApplicationIcon",
+    "AuthorizationCode",
     "Credential",
     "CredentialType",
     "EmailAddress",
@@ -45,16 +72,29 @@ __all__ = [
     "IdentityEvent",
     "InvalidEmailError",
     "InvalidPhoneError",
+    "LogoutEvent",
+    "OAuthState",
     "PhoneNumber",
     "PhoneRequiredPolicy",
     "Policy",
     "PolicyAction",
     "PolicyDecision",
     "ProviderType",
+    "SecurityEvent",
+    "SecurityEventType",
+    "Session",
+    "ThirdPartyBinding",
     "User",
     "UserEmailBound",
     "UserLoggedIn",
     "UserRegistered",
+    "VerificationPurpose",
+    "VerificationToken",
     "__version__",
+    "build_verification_token",
+    "constant_time_equals",
     "evaluate_policies",
+    "generate_token",
+    "generate_verification_token",
+    "hash_verification_token",
 ]
