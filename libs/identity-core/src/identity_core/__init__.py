@@ -46,6 +46,13 @@ from identity_core.logout_propagation import (
     LogoutSubscriber,
     SubscriberRegistry,
 )
+from identity_core.mfa import (
+    MfaMethodType,
+    MfaSecret,
+    TotpSecret,
+    WebAuthnCredential,
+    WebAuthnRegistration,
+)
 from identity_core.policy import (
     EmailRequiredPolicy,
     PhoneRequiredPolicy,
@@ -96,6 +103,8 @@ __all__ = [
     "InvalidPhoneError",
     "LogoutEvent",
     "LogoutSubscriber",
+    "MfaMethodType",
+    "MfaSecret",
     "OAuthState",
     "PasswordPolicyError",
     "PhoneNumber",
@@ -109,12 +118,15 @@ __all__ = [
     "Session",
     "SubscriberRegistry",
     "ThirdPartyBinding",
+    "TotpSecret",
     "User",
     "UserEmailBound",
     "UserLoggedIn",
     "UserRegistered",
     "VerificationPurpose",
     "VerificationToken",
+    "WebAuthnCredential",
+    "WebAuthnRegistration",
     "__version__",
     "build_verification_token",
     "constant_time_equals",
